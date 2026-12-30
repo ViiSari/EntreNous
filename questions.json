@@ -1,0 +1,18 @@
+[
+{"q":"Quel animal est représenté sur le logo de la marque automobile Peugeot ?","a":["Un cheval","Un lion","Un taureau","Un aigle"],"c":1,"ex":"Le lion symbolise la marque depuis le XIXe siècle."},
+{"q":"Combien de faces possède un dé classique ?","a":["4","6","8","12"],"c":1,"ex":"Un dé classique possède six faces."},
+{"q":"Quelle planète est surnommée la planète rouge ?","a":["Vénus","Jupiter","Mars","Mercure"],"c":2,"ex":"Les oxydes de fer donnent cette couleur à Mars."},
+{"q":"Quelle ville accueille la tour de Pise ?","a":["Rome","Florence","Venise","Pise"],"c":3,"ex":"Elle est située dans la ville italienne de Pise."},
+{"q":"Quel instrument possède généralement 88 touches ?","a":["Un piano","Une guitare","Une flûte","Un violon"],"c":0,"ex":"Un piano moderne possède habituellement 88 touches."},
+{"q":"Dans quel pays trouve-t-on la ville de Bruges ?","a":["Pays-Bas","Belgique","Suisse","Allemagne"],"c":1,"ex":"Bruges est une ville belge."},
+{"q":"Combien de joueurs une équipe de football aligne-t-elle au début d'un match classique ?","a":["7","9","11","15"],"c":2,"ex":"Onze joueurs, gardien inclus."},
+{"q":"Quel fruit est utilisé pour fabriquer le cidre classique ?","a":["Raisin","Pomme","Pêche","Prune"],"c":1,"ex":"Le cidre classique est obtenu par fermentation du jus de pomme."},
+{"q":"Quel est le plus grand océan de la Terre ?","a":["Atlantique","Indien","Arctique","Pacifique"],"c":3,"ex":"Le Pacifique est le plus vaste des océans."},
+{"q":"Quel écrivain a créé le personnage d'Arsène Lupin ?","a":["Jules Verne","Maurice Leblanc","Victor Hugo","Alexandre Dumas"],"c":1,"ex":"Maurice Leblanc est le créateur du gentleman cambrioleur."},
+{"q":"Quelle est la capitale du Portugal ?","a":["Porto","Madrid","Lisbonne","Séville"],"c":2,"ex":"Lisbonne est la capitale du Portugal."},
+{"q":"Quel insecte produit du miel ?","a":["La fourmi","La libellule","Le papillon","L'abeille"],"c":3,"ex":"Les abeilles domestiques produisent du miel."},
+{"q":"Dans quel sport utilise-t-on un volant ?","a":["Tennis","Badminton","Squash","Basket-ball"],"c":1,"ex":"Le badminton se joue avec un volant."},
+{"q":"Quelle couleur obtient-on en mélangeant de la peinture bleue et jaune ?","a":["Violet","Orange","Vert","Rouge"],"c":2,"ex":"Le mélange donne généralement du vert."},
+{"q":"Quel personnage de conte perd une chaussure au bal ?","a":["Cendrillon","Blanche-Neige","Raiponce","Belle"],"c":0,"ex":"Cendrillon quitte le bal en perdant sa chaussure."},
+{"q":"Combien de minutes dure une heure et demie ?","a":["60","75","90","120"],"c":2,"ex":"60 + 30 = 90 minutes."}
+]

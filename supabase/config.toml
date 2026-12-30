@@ -1,0 +1,4 @@
+# Projet Entre Nous uniquement. La fonction authentifie elle-même les jetons de salon.
+project_id = "entre-nous"
+[functions.entre-nous]
+verify_jwt = false

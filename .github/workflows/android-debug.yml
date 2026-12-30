@@ -1,0 +1,57 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      web_origin:
+        description: "Origine HTTPS de production Vercel (sans slash)"
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - android/production-origin.txt
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate configured origin
+        id: origin
+        env:
+          REQUESTED_ORIGIN: ${{ inputs.web_origin }}
+        run: |
+          origin="$REQUESTED_ORIGIN"
+          if [ -z "$origin" ] && [ -f android/production-origin.txt ]; then
+            origin="$(tr -d '\r\n' < android/production-origin.txt)"
+          fi
+          if ! [[ "$origin" =~ ^https://[a-zA-Z0-9.-]+$ ]]; then
+            echo "Configure android/production-origin.txt or provide web_origin."
+            exit 1
+          fi
+          echo "origin=$origin" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Assemble debug APK
+        working-directory: android
+        env:
+          WEB_ORIGIN: ${{ steps.origin.outputs.origin }}
+        run: gradle --no-daemon :app:assembleDebug "-PentreNousOrigin=$WEB_ORIGIN"
+      - name: Rename APK
+        run: |
+          mkdir -p artifacts
+          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/Entre-Nous-v0.3.4-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Entre-Nous-v0.3.4-debug
+          path: artifacts/Entre-Nous-v0.3.4-debug.apk
+          if-no-files-found: error

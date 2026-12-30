@@ -1,0 +1,24 @@
+{
+"truefalse":[
+{"q":"Les pieuvres possèdent trois cœurs.","c":0,"ex":"Deux irriguent les branchies, le troisième le reste du corps."},
+{"q":"Le soleil est une planète.","c":1,"ex":"C'est une étoile."},
+{"q":"Le sucre ordinaire est plus dense que l'eau à l'état solide.","c":0,"ex":"La densité du saccharose solide dépasse celle de l'eau."},
+{"q":"Les chauves-souris sont totalement aveugles.","c":1,"ex":"Elles voient, et beaucoup utilisent aussi l'écholocation."},
+{"q":"L'Antarctique est un désert.","c":0,"ex":"Les précipitations y sont très rares."},
+{"q":"Une année bissextile possède 365 jours.","c":1,"ex":"Elle compte 366 jours."},
+{"q":"Le Mont-Saint-Michel se trouve en Normandie.","c":0,"ex":"Il se situe dans le département de la Manche."},
+{"q":"Les manchots vivent naturellement au pôle Nord.","c":1,"ex":"Ils vivent principalement dans l'hémisphère Sud."},
+{"q":"Le son se propage dans le vide.","c":1,"ex":"Le son nécessite un milieu matériel."},
+{"q":"Le cœur d'une crevette se trouve dans son céphalothorax.","c":0,"ex":"La tête et le thorax forment cette région."},
+{"q":"Le flamant rose doit une partie de sa couleur à son alimentation.","c":0,"ex":"Les caroténoïdes alimentaires contribuent à sa couleur."},
+{"q":"Un carré est aussi un rectangle.","c":0,"ex":"Il possède quatre angles droits."},
+{"q":"Le symbole chimique de l'or est Ag.","c":1,"ex":"Au désigne l'or, Ag l'argent."},
+{"q":"La lune produit elle-même sa lumière visible.","c":1,"ex":"Elle réfléchit principalement celle du Soleil."},
+{"q":"Un escargot a des dents.","c":0,"ex":"Sa radula contient de très nombreuses petites dents."},
+{"q":"Le koala est un ours.","c":1,"ex":"C'est un marsupial."}
+],
+"mime":[
+{"word":"Faire du vélo"},{"word":"Un chat qui se réveille"},{"word":"Chercher ses lunettes"},{"word":"Un pingouin sur la glace"},{"word":"Ouvrir un parapluie dans le vent"},{"word":"Pêcher un poisson énorme"},{"word":"Un chef cuisinier"},{"word":"Monter une tente"},{"word":"Un robot en panne"},{"word":"Faire du ski"},{"word":"Un singe qui épluche une orange"},{"word":"Se brosser les dents"},{"word":"Rater son bus"},{"word":"Un astronaute"},{"word":"Un chef d'orchestre"},{"word":"Souffler des bougies"},{"word":"Un serveur maladroit"},{"word":"Jouer au bowling"},{"word":"Porter un carton trop lourd"},{"word":"Un magicien"}],
+"taboo":[
+{"word":"Pizza","ban":["Italie","Tomate","Fromage","Pâte","Four"]},{"word":"Bicyclette","ban":["Vélo","Roues","Pédales","Guidon","Tour de France"]},{"word":"Neige","ban":["Blanc","Hiver","Froid","Flocon","Ski"]},{"word":"Cinéma","ban":["Film","Écran","Acteur","Popcorn","Salle"]},{"word":"Anniversaire","ban":["Gâteau","Bougie","Cadeau","Âge","Fête"]},{"word":"Girafe","ban":["Cou","Savane","Animal","Grand","Taches"]},{"word":"Bibliothèque","ban":["Livre","Lire","Emprunter","Étagère","Silence"]},{"word":"Téléphone","ban":["Appeler","Écran","Message","Portable","Numéro"]},{"word":"Boulangerie","ban":["Pain","Croissant","Farine","Four","Baguette"]},{"word":"Parapluie","ban":["Pluie","Mouillé","Ouvrir","Manche","Météo"]},{"word":"Voyage","ban":["Vacances","Valise","Avion","Partir","Destination"]},{"word":"Pompier","ban":["Feu","Camion","Échelle","Incendie","Secours"]},{"word":"Chocolat","ban":["Cacao","Tablette","Sucré","Noir","Dessert"]},{"word":"Jardin","ban":["Plante","Fleur","Herbe","Arrosoir","Maison"]},{"word":"Horloge","ban":["Heure","Temps","Aiguille","Minute","Montre"]},{"word":"Océan","ban":["Mer","Eau","Vagues","Plage","Poisson"]},{"word":"Fantôme","ban":["Maison","Hanté","Esprit","Drap","Peur"]},{"word":"Renard","ban":["Roux","Queue","Animal","Forêt","Rusé"]},{"word":"Escalier","ban":["Marche","Monter","Descendre","Étage","Rampe"]},{"word":"Nuage","ban":["Ciel","Pluie","Blanc","Météo","Vapeur"]}]
+}
