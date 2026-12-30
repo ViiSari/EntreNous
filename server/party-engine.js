@@ -46,10 +46,11 @@ async function partyTick(r,env,t){const p=partyState(r);let changed=false;const 
  if(p.event?.phase==='result'&&p.event.type!=='ranking'&&(p.auto||p.fil)&&t>=p.event.resultUntil){p.event=null;p.stageAt=t+5000;if(r.phase==='reveal'&&r.game)r.game.revealedAt=t;changed=true;}
  if(p.event)return changed;if(await flushQueue(r,env,t))return true;
  if(p.fil&&p.due&&t>=p.due&&r.phase!=='question'){try{await startPartyEvent(r,env,p.counter%2===0?'vote':'challenge',t);p.counter++;await assignMissions(r,env,t);return true}catch(e){if(!e.status||e.status>=500)throw e;p.due=t+p.interval*60000;changed=true;}}
+ if(r.phase==='question'&&r.game?.social){const sg=r.game;if((sg.deadline&&t>=sg.deadline)||(p.auto&&socialComplete(r,t)&&sg.social.stage!=='guess')){advanceSocial(r,t);await flushQueue(r,env,t);return true;}return changed;}
  if(!p.auto)return changed;
  const g=r.game;
  if(r.phase==='question'&&g){if(!g.deadline){g.deadline=t+(r.settings.timer||45)*1000;changed=true;}if(isActing(g.type)){if(t>=g.deadline){g.outcome='pass';g.revealedAt=t;r.phase='reveal';changed=true;}}else if(t>=g.deadline||g.eligible.every(id=>Object.hasOwn(g.answers,id)||!r.players.some(x=>x.id===id&&online(x,t)))){scoreRound(r,t);changed=true;}}
  else if(r.phase==='reveal'&&g&&!g.revealedAt){g.revealedAt=t;changed=true;}else if(r.phase==='reveal'&&g&&t>=g.revealedAt+7000){if(g.index+1>=g.order.length){r.phase='finished';p.stageAt=t+10000;}else{g.index++;openRound(r,t);}changed=true;}
- else if(['lobby','finished'].includes(r.phase)&&livePlayers(r,t).length>=2){if(!p.stageAt){p.stageAt=t+8000;changed=true;}else if(t>=p.stageAt){const sequence=(PRESETS[r.settings.event]||PRESETS.libre).games;for(let i=0;i<sequence.length;i++){const type=sequence[p.sequence++%sequence.length];try{await startGame(r,type,t,env);p.stageAt=null;return true}catch(e){if(e.status!==409)throw e;}}p.stageAt=t+30000;changed=true;}}
+ else if(['lobby','finished'].includes(r.phase)&&livePlayers(r,t).length>=2){if(!p.stageAt){p.stageAt=t+8000;changed=true;}else if(t>=p.stageAt){const sequence=[...(PRESETS[r.settings.event]||PRESETS.libre).games,...Object.keys(SOCIAL_NAMES)];for(let i=0;i<sequence.length;i++){const type=sequence[p.sequence++%sequence.length];try{await startGame(r,type,t,env);p.stageAt=null;return true}catch(e){if(e.status!==409)throw e;}}p.stageAt=t+30000;changed=true;}}
  if(await flushQueue(r,env,t))return true;return changed;
 }

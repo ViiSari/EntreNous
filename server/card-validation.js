@@ -14,5 +14,12 @@ function validateCard(type,raw){
  if(type==='taboo'){if(!Array.isArray(raw.ban)||raw.ban.length!==5)throw Error('Cinq mots interdits sont nécessaires.');const word=text(raw.word,100),ban=raw.ban.map(x=>text(x,60));if(new Set([word,...ban].map(x=>x.toLocaleLowerCase('fr'))).size!==6)throw Error('Le mot et les mots interdits doivent être différents.');return {word,ban}}
  if(type==='mission'||type==='challenge')return {text:text(raw.text,240)};
  if(type==='vote'){const q=text(raw.q,240);if(raw.kind==='players')return {q,kind:'players'};if(raw.kind!=='choices'||!Array.isArray(raw.a)||raw.a.length<2||raw.a.length>4)throw Error('Choisis 2 à 4 options ou les participants.');const a=raw.a.map(x=>text(x,100));if(new Set(a.map(x=>x.toLocaleLowerCase('fr'))).size!==a.length)throw Error('Les options doivent être différentes.');return {q,kind:'choices',a}}
+ if(['prefer','known'].includes(type)){if(!Array.isArray(raw.a)||raw.a.length<2||raw.a.length>4)throw Error('2 à 4 choix.');const a=raw.a.map(x=>text(x,100));if(new Set(a.map(x=>x.toLowerCase())).size!==a.length)throw Error('Choix différents nécessaires.');return {q:text(raw.q,240),a}}
+ if(['who','sync'].includes(type))return {q:text(raw.q,240)};
+ if(type==='intruder'){const word=text(raw.word,100),other=text(raw.other,100);if(word.toLowerCase()===other.toLowerCase())throw Error('Deux mots différents.');return {word,other}}
+ if(type==='draw')return {word:text(raw.word,100)};
+ if(type==='rule')return {text:text(raw.text,240),rule:text(raw.rule,240)};
+ if(type==='alibi')return {text:text(raw.text,240),q:text(raw.q,240)};
+ if(['truth','story','improv','invention','caption','telephone'].includes(type))return {text:text(raw.text,240)};
  throw Error('Mode inconnu.');
 }

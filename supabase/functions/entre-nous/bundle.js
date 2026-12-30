@@ -1272,7 +1272,97 @@ function validateCard(type,raw){
  if(type==='taboo'){if(!Array.isArray(raw.ban)||raw.ban.length!==5)throw Error('Cinq mots interdits sont nécessaires.');const word=text(raw.word,100),ban=raw.ban.map(x=>text(x,60));if(new Set([word,...ban].map(x=>x.toLocaleLowerCase('fr'))).size!==6)throw Error('Le mot et les mots interdits doivent être différents.');return {word,ban}}
  if(type==='mission'||type==='challenge')return {text:text(raw.text,240)};
  if(type==='vote'){const q=text(raw.q,240);if(raw.kind==='players')return {q,kind:'players'};if(raw.kind!=='choices'||!Array.isArray(raw.a)||raw.a.length<2||raw.a.length>4)throw Error('Choisis 2 à 4 options ou les participants.');const a=raw.a.map(x=>text(x,100));if(new Set(a.map(x=>x.toLocaleLowerCase('fr'))).size!==a.length)throw Error('Les options doivent être différentes.');return {q,kind:'choices',a}}
+ if(['prefer','known'].includes(type)){if(!Array.isArray(raw.a)||raw.a.length<2||raw.a.length>4)throw Error('2 à 4 choix.');const a=raw.a.map(x=>text(x,100));if(new Set(a.map(x=>x.toLowerCase())).size!==a.length)throw Error('Choix différents nécessaires.');return {q:text(raw.q,240),a}}
+ if(['who','sync'].includes(type))return {q:text(raw.q,240)};
+ if(type==='intruder'){const word=text(raw.word,100),other=text(raw.other,100);if(word.toLowerCase()===other.toLowerCase())throw Error('Deux mots différents.');return {word,other}}
+ if(type==='draw')return {word:text(raw.word,100)};
+ if(type==='rule')return {text:text(raw.text,240),rule:text(raw.rule,240)};
+ if(type==='alibi')return {text:text(raw.text,240),q:text(raw.q,240)};
+ if(['truth','story','improv','invention','caption','telephone'].includes(type))return {text:text(raw.text,240)};
  throw Error('Mode inconnu.');
+}
+
+const SOCIAL_NAMES={who:'Qui de nous ?',sync:'Même longueur d’onde',prefer:'Tu préfères ?',known:'Me connais-tu vraiment ?',intruder:'L’Intrus',truth:'Vérité ou mensonge',alibi:'Alibi',story:'Histoire collective',improv:'Improvisation',invention:'Invention probable',caption:'Meilleure légende',telephone:'Téléphone dessiné',draw:'Dessin mystère',rule:'Devine la règle'};
+const SOCIAL_MIN={intruder:3,alibi:3,improv:2,telephone:3};
+const isSocial=type=>Object.hasOwn(SOCIAL_NAMES,type);
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const socialPoints=(r,id,n=100)=>{const p=r.players.find(x=>x.id===id);if(p)grant(r,p,n)};
+function drawData(v){if(!Array.isArray(v)||v.length>48)throw fail(400,'Dessin trop complexe.');let n=0;return v.map(line=>{if(!Array.isArray(line)||line.length<1||line.length>100)throw fail(400,'Trait invalide.');n+=line.length;if(n>450)throw fail(400,'Dessin trop complexe.');return line.map(p=>{if(!Array.isArray(p)||p.length!==2||!p.every(x=>Number.isInteger(x)&&x>=0&&x<=1000))throw fail(400,'Coordonnée invalide.');return p})})}
+function socialStage(r,stage,eligible,t,seconds){const g=r.game,s=g.social;s.stage=stage;s.step++;s.eligible=eligible;s.entries={};g.deadline=(r.settings.timer||partyState(r).auto)?t+Math.max(seconds||0,r.settings.timer||45)*1000:null;}
+function socialOpen(r,t){const g=r.game,q=current(r),ids=g.eligible.slice();const rotation=g.rotation.filter(x=>ids.includes(x));const act=rotation[g.index%rotation.length]||ids[0];g.actor=act;const s=g.social={stage:'',step:0,eligible:[],entries:{},ids,actor:act,pair:[],result:null,drawing:[],history:[],options:[],clues:[],captions:[],chains:[]};
+ const others=ids.filter(x=>x!==act);
+ switch(g.type){
+ case 'who':s.options=ids.map(id=>({id,label:r.players.find(p=>p.id===id).name}));socialStage(r,'choose',ids,t);break;
+ case 'prefer':s.options=q.a.map((label,i)=>({id:String(i),label}));socialStage(r,'choose',ids,t);break;
+ case 'known':s.options=q.a.map((label,i)=>({id:String(i),label}));socialStage(r,'secret', [act],t);break;
+ case 'sync':socialStage(r,'text',ids,t);break;
+ case 'intruder':s.intruder=ids[randomInt(ids.length)];socialStage(r,'clue',ids,t,45);break;
+ case 'truth':socialStage(r,'anecdote',[act],t,60);break;
+ case 'alibi':s.pair=[act,others[0]];socialStage(r,'prep',s.pair,t,45);break;
+ case 'story':s.storyOrder=rotation.length?rotation:ids;s.storyIndex=0;socialStage(r,'story',[s.storyOrder[0]],t,35);break;
+ case 'improv':s.pair=[act,others[0]];socialStage(r,'perform',s.pair,t,60);break;
+ case 'invention':case 'caption':socialStage(r,'text',ids,t,45);break;
+ case 'telephone':s.chains=ids.map((id,i)=>({id,items:[{kind:'text',value:(g.telephonePrompts||g.cards.map(c=>c.text))[(g.index+i)%(g.telephonePrompts||g.cards).length]}]}));s.chainTurn=0;socialStage(r,'chainDraw',ids,t,60);break;
+ case 'draw':socialStage(r,'guess',others,t,60);break;
+ case 'rule':socialStage(r,'ruleGuess',others,t,60);break;
+ }}
+const person=(r,id)=>r.players.find(p=>p.id===id)?.name||'Ancien joueur';
+function tally(s){return s.options.map(o=>({label:o.label,count:Object.values(s.entries).filter(v=>v===o.id).length}));}
+function choicesFrom(s,entries){s.options=shuffle(Object.entries(entries).map(([id,label])=>({id:random().slice(0,12),label,author:id}))); }
+function finishSocial(r,t,result){const g=r.game;g.social.result=result;g.social.stage='result';g.deadline=null;g.revealedAt=t;r.phase='reveal';}
+function advanceSocial(r,t){const g=r.game,s=g.social,q=current(r),e=s.entries,others=s.ids.filter(x=>x!==s.actor);
+ switch(g.type){
+ case 'who':case 'prefer':return finishSocial(r,t,{title:'Les choix du groupe',rows:tally(s)});
+ case 'sync':{const groups=Object.create(null);for(const [id,v] of Object.entries(e)){const k=norm(v);if(!k)continue;(groups[k]??={label:v,ids:[]}).ids.push(id)}const rows=Object.values(groups).sort((a,b)=>b.ids.length-a.ids.length);for(const row of rows)for(const id of row.ids)if(row.ids.length>1)socialPoints(r,id,Math.min(100,(row.ids.length-1)*25));return finishSocial(r,t,{title:'Réponses communes',rows:rows.map(x=>({label:x.label,count:x.ids.length}))});}
+ case 'known':if(s.stage==='secret'){if(e[s.actor]===undefined)return finishSocial(r,t,{title:'Manche passée'});s.secret=e[s.actor];return socialStage(r,'predict',others,t)}for(const [id,v] of Object.entries(e))if(v===s.secret)socialPoints(r,id);return finishSocial(r,t,{title:person(r,s.actor)+' a choisi : '+s.options.find(o=>o.id===s.secret)?.label,rows:tally(s)});
+ case 'intruder':if(s.stage==='clue'){s.clues=Object.entries(e).map(([id,value])=>({name:person(r,id),value}));s.options=s.ids.map(id=>({id,label:person(r,id)}));return socialStage(r,'suspect',s.ids,t)}{const rows=tally(s);const most=Math.max(0,...rows.map(x=>x.count));const caught=most>0&&s.options.filter((o,i)=>rows[i].count===most).length===1&&rows[s.options.findIndex(o=>o.id===s.intruder)]?.count===most;if(caught){for(const [id,v] of Object.entries(e))if(v===s.intruder&&id!==s.intruder)socialPoints(r,id)}else socialPoints(r,s.intruder);return finishSocial(r,t,{title:(caught?'Intrus démasqué : ':'Intrus échappé : ')+person(r,s.intruder),detail:'Mots : '+q.word+' / '+q.other,rows});}
+ case 'truth':if(s.stage==='anecdote'){if(!e[s.actor])return finishSocial(r,t,{title:'Manche passée'});s.secret=e[s.actor].truth;s.anecdote=e[s.actor].text;s.options=[{id:'true',label:'Vérité'},{id:'false',label:'Mensonge'}];return socialStage(r,'verdict',others,t)}for(const [id,v] of Object.entries(e))if(v===s.secret)socialPoints(r,id);return finishSocial(r,t,{title:s.secret==='true'?'C’était vrai !':'C’était inventé !',detail:s.anecdote,rows:tally(s)});
+ case 'alibi':if(s.stage==='prep')return socialStage(r,'alibiAnswer',s.pair,t,60);if(s.stage==='alibiAnswer'){s.clues=s.pair.map(id=>({name:person(r,id),value:e[id]||'Pas de réponse'}));s.options=[{id:'yes',label:'Alibi cohérent'},{id:'no',label:'Contradiction'}];return socialStage(r,'alibiVote',s.ids.filter(id=>!s.pair.includes(id)),t)}{const rows=tally(s);if(rows[0].count>rows[1].count)for(const id of s.pair)socialPoints(r,id);return finishSocial(r,t,{title:rows[0].count>rows[1].count?'Alibi convaincant !':'Alibi non validé',rows,lines:s.clues.map(x=>x.name+' : '+x.value)});}
+ case 'story':{const id=s.storyOrder[s.storyIndex];if(e[id])s.history.push({name:person(r,id),value:e[id]});s.storyIndex++;if(s.storyIndex<s.storyOrder.length)return socialStage(r,'story',[s.storyOrder[s.storyIndex]],t,35);return finishSocial(r,t,{title:'Notre histoire',lines:[q.text,...s.history.map(x=>x.value)]});}
+ case 'improv':if(s.stage==='perform'){s.options=[{id:'yes',label:'Défi réussi'},{id:'no',label:'On passe'}];return socialStage(r,'applause',s.ids,t)}{const rows=tally(s);if(rows[0].count>=rows[1].count&&rows[0].count>0)for(const id of s.pair)socialPoints(r,id);return finishSocial(r,t,{title:'Applaudissements pour les acteurs !',rows});}
+ case 'invention':case 'caption':if(s.stage==='text'){choicesFrom(s,e);if(!s.options.length)return finishSocial(r,t,{title:'Aucune proposition'});return socialStage(r,'creativeVote',s.ids,t)}{const rows=tally(s),max=Math.max(0,...rows.map(x=>x.count));s.options.forEach((o,i)=>{if(max>0&&rows[i].count===max)socialPoints(r,o.author)});return finishSocial(r,t,{title:'Les propositions du groupe',rows:rows.map((x,i)=>({...x,label:x.label+' — '+person(r,s.options[i].author)}))});}
+ case 'telephone':{const n=s.ids.length;for(let i=0;i<n;i++){const id=s.ids[(i+s.chainTurn)%n],kind=s.stage==='chainDraw'?'drawing':'text';s.chains[i].items.push({kind,value:e[id]??(kind==='drawing'?[]:'(passé)'),name:person(r,id)})}s.chainTurn++;if(s.chainTurn<3)return socialStage(r,s.chainTurn%2===0?'chainDraw':'chainText',s.ids,t,60);return finishSocial(r,t,{title:'Les chaînes révélées',chains:s.chains.map(x=>x.items)});}
+ case 'draw':{const winners=Object.entries(e).filter(([,v])=>norm(v)===norm(q.word));for(const [id] of winners)socialPoints(r,id);if(winners.length)socialPoints(r,s.actor);return finishSocial(r,t,{title:'Le dessin représentait : '+q.word,detail:winners.length?winners.map(([id])=>person(r,id)).join(', ')+' · Bonne réponse !':'Personne n’a trouvé.',drawing:s.drawing});}
+ case 'rule':if(s.stage==='ruleGuess'){choicesFrom(s,e);if(!s.options.length)return finishSocial(r,t,{title:'La règle était : '+q.rule});return socialStage(r,'ruleJudge',[s.actor],t)}{const selected=e[s.actor];const winner=s.options.find(x=>x.id===selected)?.author;if(winner)socialPoints(r,winner);return finishSocial(r,t,{title:'La règle était : '+q.rule,detail:winner?person(r,winner)+' · Bonne réponse !':'Personne n’a trouvé.',lines:s.options.map(x=>x.label)});}
+ }}
+function socialComplete(r,t){const s=r.game.social;return s.eligible.every(id=>Object.hasOwn(s.entries,id)||!r.players.some(p=>p.id===id&&online(p,t)))}
+function socialAction(r,p,b,t){const g=r.game,s=g?.social;if(!s||!isSocial(g.type))return false;if(!['social_submit','social_advance','social_draw'].includes(b.type))return false;roundGuard(r,b);if(r.phase!=='question'||b.step!==s.step)throw fail(409,'Étape terminée.');if(b.type==='social_advance'){leader(r,p);advanceSocial(r,t);return true}
+ if(g.deadline&&t>=g.deadline)throw fail(409,'Temps écoulé.');
+ if(b.type==='social_draw'){if(g.type!=='draw'||s.actor!==p.id)throw fail(403,'Seul le dessinateur peut dessiner.');s.drawing=drawData(b.value);return true}
+ if(!s.eligible.includes(p.id))throw fail(403,'Ce n’est pas ton tour.');
+ if(Object.hasOwn(s.entries,p.id)&&s.stage!=='guess')throw fail(409,'Réponse déjà envoyée.');
+ let v=b.value;switch(s.stage){
+ case 'choose':case 'secret':case 'predict':case 'suspect':case 'verdict':case 'alibiVote':case 'applause':case 'creativeVote':case 'ruleJudge':
+ if(typeof v!=='string'||(!s.options.some(o=>o.id===v)&&!(s.stage==='ruleJudge'&&v==='none')))throw fail(400,'Choix invalide.');if(s.stage==='creativeVote'&&s.options.some(o=>o.id===v&&o.author===p.id))throw fail(400,'Vote pour quelqu’un d’autre.');break;
+ case 'prep':case 'perform':if(v!=='ready')throw fail(400,'Choix invalide.');break;
+ case 'anecdote':if(!v||!['true','false'].includes(v.truth)||typeof v.text!=='string'||!v.text.trim()||v.text.length>500)throw fail(400,'Anecdote invalide.');v={text:clean(v.text,500),truth:v.truth};break;
+ case 'chainDraw':v=drawData(v);break;
+ default:if(typeof v!=='string'||!v.trim()||v.length>500)throw fail(400,'Réponse invalide.');v=clean(v,500);break;
+ }
+ s.entries[p.id]=v;
+ // Drawing guesses can be retried until the correct word or host closes.
+ if(s.stage==='guess'){if(norm(v)===norm(current(r).word)){advanceSocial(r,t);}return true}
+ if(socialComplete(r,t))advanceSocial(r,t);return true;
+}
+function socialView(r,p,t){const g=r.game,s=g.social,q=current(r),tv=p.id==='tv',reveal=r.phase!=='question',can=!tv&&s.eligible.includes(p.id),actor=s.actor===p.id;let title=q.q||q.text||SOCIAL_NAMES[g.type],hint='',secret=null,previous=null,options=[],drawing=null,clues=[];
+ switch(g.type){
+ case 'who':case 'prefer':case 'known':options=s.options; if(g.type==='known'){title='Que choisirait '+person(r,s.actor)+' ? '+q.q;hint=s.stage==='secret'?'Le joueur désigné répond secrètement.':'Devine son choix.';}break;
+ case 'sync':hint='Écris la réponse qui sera la plus populaire.';break;
+ case 'intruder':title='Donne un indice sans révéler ton mot';if(!tv&&!reveal&&s.ids.includes(p.id))secret=p.id===s.intruder?q.other:q.word;if(s.stage==='suspect'){title='Qui est l’intrus ?';clues=s.clues;options=s.options}break;
+ case 'truth':title=s.stage==='anecdote'?'Raconte une anecdote vraie ou inventée : '+q.text:s.anecdote;options=s.options;hint='À '+person(r,s.actor)+' de raconter.';break;
+ case 'alibi':title=s.stage==='prep'?'Les suspects préparent leur alibi':s.stage==='alibiAnswer'?q.q:'Les alibis sont-ils cohérents ?';hint=s.pair.map(id=>person(r,id)).join(' et ');if(!tv&&s.pair.includes(p.id)&&!reveal)secret=q.text;if(s.stage==='alibiVote'){clues=s.clues;options=s.options;}break;
+ case 'story':title='À '+person(r,s.storyOrder[s.storyIndex]||s.actor)+' de poursuivre l’histoire';if(can)previous=s.history.at(-1)?.value||q.text;break;
+ case 'improv':title=q.text;hint='À '+s.pair.map(id=>person(r,id)).join(' et ')+' de jouer !';options=s.options;break;
+ case 'invention':case 'caption':options=s.options;hint=s.stage==='text'?'Propose une réponse créative.':'Vote pour ta proposition préférée.';break;
+ case 'telephone':title=s.stage==='chainDraw'?'Dessine la phrase en secret':'Décris le dessin en secret';if(can&&!reveal){const i=(s.ids.indexOf(p.id)-s.chainTurn+s.ids.length)%s.ids.length;previous=s.chains[i]?.items.at(-1)}break;
+ case 'draw':title=person(r,s.actor)+' dessine !';if(actor&&!reveal)secret=q.word;drawing=s.drawing;hint='Trouve le mot dessiné.';break;
+ case 'rule':title='Devine la règle cachée';hint=q.text;if(actor&&!reveal)secret=q.rule;options=s.stage==='ruleJudge'&&actor?s.options:[];if(actor&&s.stage==='ruleJudge')options=[...options,{id:'none',label:'Aucune bonne réponse'}];break;
+ }
+ // Only current action's options; do not expose authors before result; TV never receives secret options.
+ if(g.type==='known'&&s.stage==='secret'&&!actor)options=[];if(g.type==='rule'&&tv)options=[];
+ if(s.stage==='creativeVote'&&!tv)options=options.filter(o=>o.author!==p.id);
+ const visibleOptions=options.map(o=>({id:o.id,label:o.label}));
+ return {stage:s.stage,step:s.step,title,hint,secret:tv?null:secret,previous:tv?null:previous,options:visibleOptions,clues,drawing,result:reveal?s.result:null,canSubmit:can,submitted:Object.hasOwn(s.entries,p.id),actor,received:Object.keys(s.entries).length,expected:s.eligible.length};
 }
 
 const PARTY_MODES=['mission','vote','challenge'];
@@ -1323,15 +1413,16 @@ async function partyTick(r,env,t){const p=partyState(r);let changed=false;const 
  if(p.event?.phase==='result'&&p.event.type!=='ranking'&&(p.auto||p.fil)&&t>=p.event.resultUntil){p.event=null;p.stageAt=t+5000;if(r.phase==='reveal'&&r.game)r.game.revealedAt=t;changed=true;}
  if(p.event)return changed;if(await flushQueue(r,env,t))return true;
  if(p.fil&&p.due&&t>=p.due&&r.phase!=='question'){try{await startPartyEvent(r,env,p.counter%2===0?'vote':'challenge',t);p.counter++;await assignMissions(r,env,t);return true}catch(e){if(!e.status||e.status>=500)throw e;p.due=t+p.interval*60000;changed=true;}}
+ if(r.phase==='question'&&r.game?.social){const sg=r.game;if((sg.deadline&&t>=sg.deadline)||(p.auto&&socialComplete(r,t)&&sg.social.stage!=='guess')){advanceSocial(r,t);await flushQueue(r,env,t);return true;}return changed;}
  if(!p.auto)return changed;
  const g=r.game;
  if(r.phase==='question'&&g){if(!g.deadline){g.deadline=t+(r.settings.timer||45)*1000;changed=true;}if(isActing(g.type)){if(t>=g.deadline){g.outcome='pass';g.revealedAt=t;r.phase='reveal';changed=true;}}else if(t>=g.deadline||g.eligible.every(id=>Object.hasOwn(g.answers,id)||!r.players.some(x=>x.id===id&&online(x,t)))){scoreRound(r,t);changed=true;}}
  else if(r.phase==='reveal'&&g&&!g.revealedAt){g.revealedAt=t;changed=true;}else if(r.phase==='reveal'&&g&&t>=g.revealedAt+7000){if(g.index+1>=g.order.length){r.phase='finished';p.stageAt=t+10000;}else{g.index++;openRound(r,t);}changed=true;}
- else if(['lobby','finished'].includes(r.phase)&&livePlayers(r,t).length>=2){if(!p.stageAt){p.stageAt=t+8000;changed=true;}else if(t>=p.stageAt){const sequence=(PRESETS[r.settings.event]||PRESETS.libre).games;for(let i=0;i<sequence.length;i++){const type=sequence[p.sequence++%sequence.length];try{await startGame(r,type,t,env);p.stageAt=null;return true}catch(e){if(e.status!==409)throw e;}}p.stageAt=t+30000;changed=true;}}
+ else if(['lobby','finished'].includes(r.phase)&&livePlayers(r,t).length>=2){if(!p.stageAt){p.stageAt=t+8000;changed=true;}else if(t>=p.stageAt){const sequence=[...(PRESETS[r.settings.event]||PRESETS.libre).games,...Object.keys(SOCIAL_NAMES)];for(let i=0;i<sequence.length;i++){const type=sequence[p.sequence++%sequence.length];try{await startGame(r,type,t,env);p.stageAt=null;return true}catch(e){if(e.status!==409)throw e;}}p.stageAt=t+30000;changed=true;}}
  if(await flushQueue(r,env,t))return true;return changed;
 }
 
-const ADMIN_MODES=[...GAME_SEQUENCE,...PARTY_MODES];
+const ADMIN_MODES=[...GAME_SEQUENCE,...Object.keys(SOCIAL_NAMES),...PARTY_MODES];
 async function guardAdmin(req,env){const auth=req.headers.get('authorization')||'';if(!/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(auth))throw fail(401,'Connexion administrateur requise.');const user=await env.DB.authUser(auth.slice(7));if(!user?.email||!user.email_confirmed_at||user.is_anonymous||!await env.DB.isAdmin(user.email))throw fail(403,'Accès administrateur refusé.');return user}
 async function adminRoute(req,env,path,url,origin,t){
  if(req.method==='POST'&&path==='/api/admin/magic'){const b=await jsonBody(req),email=String(b.email||'').trim().toLowerCase();if(email.length>254||!await env.DB.isAdmin(email))throw fail(403,'Accès administrateur refusé.');await rate(env,req,'admin-login',t);if(!await env.DB.sendMagic(email,origin+'/admin.html'))throw fail(429,'Envoi impossible. Vérifie la configuration Auth ou réessaie plus tard.');return json({ok:true})}
@@ -1345,7 +1436,7 @@ async function adminRoute(req,env,path,url,origin,t){
 
 const TTL=12*3600e3, ONLINE=48e3, HEARTBEAT=12e3;
 const TEAM_NAMES=['Équipe Lune','Équipe Soleil','Équipe Étoile','Équipe Comète'];
-const GAME_NAMES={quiz:'Quiz',truefalse:'Vrai ou faux',mime:'Mimes',taboo:'Mots interdits',estimate:'Le juste nombre',riddle:'Devinettes'};
+const GAME_NAMES={...SOCIAL_NAMES,quiz:'Quiz',truefalse:'Vrai ou faux',mime:'Mimes',taboo:'Mots interdits',estimate:'Le juste nombre',riddle:'Devinettes'};
 const now=()=>Date.now(), fail=(status,message)=>Object.assign(new Error(message),{status});
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
 const randomInt=n=>{const a=new Uint32Array(1);const max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n};
@@ -1358,15 +1449,15 @@ const freshPlayer=(n,code,t)=>({id:random().slice(0,12),token:code+'.'+random(),
 function repairLead(r,t){const p=r.players.find(p=>p.id===r.lead);if(p&&online(p,t))return false;const next=r.players.find(p=>online(p,t));if(next&&r.lead!==next.id){r.lead=next.id;return true}return false}
 function assignTeams(r,t){const count=r.settings.teams;if(!count){for(const p of r.players)p.team=null;return}const active=r.players.filter(p=>online(p,t));for(const p of active)if(!Number.isInteger(p.team)||p.team>=count||p.team<0)p.team=null;for(const p of active.filter(p=>p.team===null)){const sizes=Array.from({length:count},(_,i)=>active.filter(x=>x.team===i).length);p.team=sizes.indexOf(Math.min(...sizes))}}
 const current=r=>r.game?(r.game.cards||BANKS[r.game.type])[r.game.order[r.game.index]]:null;
-function openRound(r,t){const g=r.game;g.answers={};g.eligible=r.players.filter(p=>online(p,t)).map(p=>p.id);g.deadline=(r.settings.timer||partyState(r).auto)?t+(r.settings.timer||45)*1000:null;g.outcome=null;g.revealedAt=null;g.winners=[];g.actor=null;if(isActing(g.type)){const rotation=g.rotation.filter(id=>g.eligible.includes(id));g.actor=rotation.length?rotation[g.index%rotation.length]:g.eligible[0];}r.phase='question'}
+function openRound(r,t){const g=r.game;g.answers={};g.eligible=r.players.filter(p=>online(p,t)).map(p=>p.id);g.deadline=(r.settings.timer||partyState(r).auto)?t+(r.settings.timer||45)*1000:null;g.outcome=null;g.revealedAt=null;g.winners=[];g.actor=null;if(isActing(g.type)){const rotation=g.rotation.filter(id=>g.eligible.includes(id));g.actor=rotation.length?rotation[g.index%rotation.length]:g.eligible[0];}r.phase='question';if(isSocial(g.type))socialOpen(r,t)}
 function grant(r,p,pts){p.score+=pts;if(r.settings.teams&&p.team!==null)r.teamScores[p.team]=(r.teamScores[p.team]||0)+pts}
-async function startGame(r,type,t,env){if(!GAME_SEQUENCE.includes(type))throw fail(400,'Jeu inconnu.');const active=r.players.filter(p=>online(p,t));if(isActing(type)&&active.length<2)throw fail(409,'Il faut au moins deux participants pour ce jeu.');const bank=await getBank(env,type);if(!bank.length)throw fail(409,'Aucune carte active pour ce jeu.');const selected=shuffle(bank.map(x=>x.card)).slice(0,r.settings.rounds);
- assignTeams(r,t);r.game={id:random().slice(0,12),type,index:0,cards:selected,order:selected.map((_,i)=>i),rotation:active.map(p=>p.id),answers:{},eligible:[],actor:null,deadline:null,outcome:null};openRound(r,t)}
+async function startGame(r,type,t,env){if(!GAME_SEQUENCE.includes(type)&&!isSocial(type))throw fail(400,'Jeu inconnu.');const active=r.players.filter(p=>online(p,t));if((isActing(type)||isSocial(type))&&active.length<(SOCIAL_MIN[type]||2))throw fail(409,'Il faut au moins '+(SOCIAL_MIN[type]||2)+' participants pour ce jeu.');const bank=await getBank(env,type);if(!bank.length)throw fail(409,'Aucune carte active pour ce jeu.');const allCards=shuffle(bank.map(x=>x.card)),selected=allCards.slice(0,r.settings.rounds);
+ assignTeams(r,t);r.game={id:random().slice(0,12),type,index:0,cards:selected,...(type==='telephone'?{telephonePrompts:allCards.slice(0,30).map(c=>c.text)}:{}),order:selected.map((_,i)=>i),rotation:active.map(p=>p.id),answers:{},eligible:[],actor:null,deadline:null,outcome:null};openRound(r,t)}
 function scoreRound(r,t){const g=r.game;if(g.type==='estimate'){const answered=r.players.filter(x=>Object.hasOwn(g.answers,x.id));const min=Math.min(...answered.map(x=>Math.abs(g.answers[x.id]-current(r).c)));g.winners=answered.filter(x=>Math.abs(Math.abs(g.answers[x.id]-current(r).c)-min)<=1e-9).map(x=>x.id);for(const x of answered)if(g.winners.includes(x.id))grant(r,x,100)}else for(const x of r.players)if(g.answers[x.id]===current(r).c)grant(r,x,100);r.phase='reveal';g.revealedAt=t}
 function leader(r,p){if(r.lead!==p.id)throw fail(403,'Seul le présentateur peut faire cela.')}
 function roundGuard(r,b){if(!r.game||b.round!==r.game.id+':'+r.game.index)throw fail(409,'La manche a changé.')}
 function initRoom(r){if(!Array.isArray(r.pending))r.pending=[];if(!r.inviteKey)r.inviteKey=random();if(typeof r.settings.approval!=='boolean')r.settings.approval=true;const ps=partyState(r);if(r.phase==='question'&&ps.event){if(!ps.queue.includes(ps.event.type))ps.queue.unshift(ps.event.type);ps.event=null;}return r}
-function view(r,p,origin,t){initRoom(r);if(r.pending.some(x=>x.id===p.id))return {code:r.code,me:p.id,phase:'pending',serverTime:t};const g=r.game,q=current(r),revealed=['reveal','finished'].includes(r.phase);let game=null;if(g&&q){const acting=isActing(g.type),canSee=acting&&(g.actor===p.id||revealed);game={id:g.id,type:g.type,name:GAME_NAMES[g.type],number:g.index+1,total:g.order.length,actor:g.actor,deadline:g.deadline,expired:!!g.deadline&&t>=g.deadline,eligible:g.eligible.length,answered:Object.hasOwn(g.answers,p.id),canAnswer:g.eligible.includes(p.id),count:Object.keys(g.answers).length,myAnswer:g.answers[p.id]??null,question:acting?null:q.q,choices:acting?null:q.a||[],unit:g.type==='estimate'?q.unit||'':null,winners:g.type==='estimate'&&revealed?g.winners||[]:[],correct:!acting&&revealed?q.c:null,explanation:!acting&&revealed?q.ex:null,word:canSee?q.word:null,ban:canSee?q.ban||[]:[],outcome:g.outcome}}
+function view(r,p,origin,t){initRoom(r);if(r.pending.some(x=>x.id===p.id))return {code:r.code,me:p.id,phase:'pending',serverTime:t};const g=r.game,q=current(r),revealed=['reveal','finished'].includes(r.phase);let game=null;if(g&&q){const acting=isActing(g.type),canSee=acting&&(g.actor===p.id||revealed);game={id:g.id,type:g.type,name:GAME_NAMES[g.type],number:g.index+1,total:g.order.length,actor:g.actor,deadline:g.deadline,expired:!!g.deadline&&t>=g.deadline,eligible:g.eligible.length,answered:Object.hasOwn(g.answers,p.id),canAnswer:g.eligible.includes(p.id),count:Object.keys(g.answers).length,myAnswer:g.answers[p.id]??null,question:acting?null:q.q,choices:acting?null:q.a||[],unit:g.type==='estimate'?q.unit||'':null,winners:g.type==='estimate'&&revealed?g.winners||[]:[],correct:!acting&&revealed?q.c:null,explanation:!acting&&revealed?q.ex:null,word:canSee?q.word:null,ban:canSee?q.ban||[]:[],outcome:g.outcome};if(isSocial(g.type)){game={...game,question:null,choices:[],word:null,ban:[],correct:null,explanation:null,social:socialView(r,p,t)};}}
 return {code:r.code,title:r.title,invite:origin+'/?room='+r.code+'&key='+r.inviteKey,inviteKey:r.inviteKey,pending:r.lead===p.id?r.pending.map(x=>({id:x.id,name:x.name})):[],me:p.id,lead:r.lead,creator:r.creator,locked:r.locked,settings:r.settings,teamScores:r.lead===p.id?r.teamScores:null,tv:r.lead===p.id&&r.tv?{pin:r.tv.pin,url:origin+'/tv.html'}:null,teamNames:TEAM_NAMES,players:r.players.map(x=>({id:x.id,name:x.name,team:x.team,...(r.lead===p.id?{score:x.score}:{}),online:online(x,t)})),phase:r.phase,game,party:partyView(r,p,t),serverTime:t}}
 function makeRoom(code,n,title,t,event){const p=freshPlayer(n,code,t);event=Object.hasOwn(PRESETS,event)?event:'libre';const preset=PRESETS[event];return {code,title,creator:p.id,lead:p.id,locked:false,inviteKey:random(),pending:[],players:[p],settings:{event,teams:0,rounds:preset.rounds,timer:preset.timer,approval:true},teamScores:[0,0,0,0],phase:'lobby',game:null,party:{...partyState({}),interval:preset.interval}}}
 async function rate(env,req,type,t){const span=type==='create'||type==='admin-login'?600000:60000;const bucket=Math.floor(t/span),ip=req.headers.get('cf-connecting-ip')||'shared';const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(type+'|'+bucket+'|'+ip));const key=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');const count=await env.DB.incrementRate(key,(bucket+1)*span);if(count>(type==='admin-login'?3:type==='create'?12:type==='tv-pair'?12:60))throw fail(429,'Trop de tentatives. Réessaie dans quelques instants.')}
@@ -1379,6 +1470,7 @@ function json(data,status=200){return new Response(JSON.stringify(data),{status,
 function qrResponse(url){const qr=new QRCode(-1,1);qr.addData(url);qr.make();const n=qr.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+d+'" fill="#171323"/></svg>',{headers:{'content-type':'image/svg+xml','cache-control':'no-store'}})}
 async function action(r,p,b,t,env){
  if(await partyAction(r,p,b,t,env))return {};
+ if(socialAction(r,p,b,t)){await flushQueue(r,env,t);return {};}
  const g=r.game;switch(b.type){
  case 'tv_enable':leader(r,p);r.tv={pin:String(randomInt(1000000)).padStart(6,'0'),key:random()};break;
  case 'tv_disable':leader(r,p);r.tv=null;break;
@@ -1399,8 +1491,8 @@ async function action(r,p,b,t,env){
  case 'balance':leader(r,p);if(r.phase!=='lobby')throw fail(409,'Retourne au salon.');if(r.players.some(x=>x.score>0))throw fail(409,'Réinitialise les scores pour rééquilibrer.');for(const x of r.players)x.team=null;assignTeams(r,t);break;
  case 'reset':leader(r,p);if(r.phase!=='lobby')throw fail(409,'Retourne au salon.');for(const x of r.players)x.score=0;r.teamScores=[0,0,0,0];break;
  case 'start':leader(r,p);interludeGuard(r);if(!['lobby','finished'].includes(r.phase))throw fail(409,'Une partie est déjà en cours.');if(b.custom!==undefined||(b.source!==undefined&&b.source!=='default'))throw fail(400,'Seules les cartes globales sont autorisées.');await startGame(r,b.game,t,env);break;
- case 'answer':roundGuard(r,b);if(r.phase!=='question'||isActing(g.type)||!g.eligible.includes(p.id))throw fail(409,'Tu pourras jouer à la prochaine question.');if(g.deadline&&t>=g.deadline)throw fail(409,'Le temps est écoulé.');if(Object.hasOwn(g.answers,p.id))throw fail(409,'Réponse déjà envoyée.');if(g.type==='estimate'){if(typeof b.answer!=='number'||!Number.isFinite(b.answer)||Math.abs(b.answer)>1e12)throw fail(400,'Nombre invalide.')}else if(!Number.isInteger(b.answer)||b.answer<0||b.answer>=current(r).a.length)throw fail(400,'Réponse invalide.');g.answers[p.id]=b.answer;break;
- case 'reveal':leader(r,p);roundGuard(r,b);if(r.phase!=='question'||isActing(g.type))throw fail(409,'Manche déjà terminée.');scoreRound(r,t);break;
+ case 'answer':roundGuard(r,b);if(r.phase!=='question'||isSocial(g.type)||isActing(g.type)||!g.eligible.includes(p.id))throw fail(409,'Tu pourras jouer à la prochaine question.');if(g.deadline&&t>=g.deadline)throw fail(409,'Le temps est écoulé.');if(Object.hasOwn(g.answers,p.id))throw fail(409,'Réponse déjà envoyée.');if(g.type==='estimate'){if(typeof b.answer!=='number'||!Number.isFinite(b.answer)||Math.abs(b.answer)>1e12)throw fail(400,'Nombre invalide.')}else if(!Number.isInteger(b.answer)||b.answer<0||b.answer>=current(r).a.length)throw fail(400,'Réponse invalide.');g.answers[p.id]=b.answer;break;
+ case 'reveal':leader(r,p);roundGuard(r,b);if(r.phase!=='question'||isSocial(g.type)||isActing(g.type))throw fail(409,'Manche déjà terminée.');scoreRound(r,t);break;
  case 'judge':roundGuard(r,b);if(r.phase!=='question'||!isActing(g.type))throw fail(409,'Manche déjà terminée.');if(p.id!==g.actor&&p.id!==r.lead)throw fail(403,'Seul le joueur actif ou le présentateur peut valider.');{
  const expired=g.deadline&&t>=g.deadline;g.outcome=b.success===true&&!expired?'success':'pass';const actor=r.players.find(x=>x.id===g.actor);if(actor&&g.outcome==='success')grant(r,actor,100);r.phase='reveal';g.revealedAt=t;break}
  case 'next':leader(r,p);interludeGuard(r);roundGuard(r,b);if(r.phase!=='reveal')throw fail(409,'Termine d’abord la manche.');if(g.index+1>=g.order.length){r.phase='finished';partyState(r).stageAt=t+10000;}else{g.index++;openRound(r,t);}break;
@@ -1412,7 +1504,7 @@ async function action(r,p,b,t,env){
 export default {async fetch(req,env){try{
  const url=new URL(req.url),path=url.pathname.replace(/^\/(functions\/v1\/)?entre-nous(?=\/|$)/,''),t=now(),origin=env.WEB_ORIGIN||url.origin;if(req.headers.get('origin')&&req.headers.get('origin')!==origin)throw fail(403,'Origine non autorisée.');
  if(path.startsWith('/api/admin/'))return await adminRoute(req,env,path,url,origin,t);
- if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.8.0',backend:'supabase',database:'ok'});}
+ if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.9.0',backend:'supabase',database:'ok'});}
  if(req.method==='GET'&&path==='/api/qr'){const code=url.searchParams.get('room'),key=url.searchParams.get('key');if(!/^\d{4}$/.test(code))throw fail(400,'Code invalide.');return qrResponse(origin+'/?room='+code+(/^[0-9a-f]{48}$/.test(key||'')?'&key='+key:''))}
  if(req.method==='POST'&&path==='/api/tv/pair'){
   const b=await jsonBody(req),code=String(b.code||''),pin=String(b.pin||'');await rate(env,req,'tv-pair',t);
@@ -1424,7 +1516,7 @@ export default {async fetch(req,env){try{
   const a=auth(req),row=await getRow(env,a.code,t),r=initRoom(JSON.parse(row.data));
   if(!r.tv||a.token!==r.code+'.'+r.tv.key)throw fail(401,'Affichage TV désactivé.');
   const v=view(r,{id:'tv'},origin,t),g=v.game,e=v.party.event;
-  return json({code:v.code,title:v.title,theme:v.settings.event,phase:v.phase,serverTime:t,lead:v.players.find(p=>p.id===v.lead)?.name,players:v.players.map(p=>({name:p.name,online:p.online})),game:g?{type:g.type,name:g.name,number:g.number,total:g.total,actor:v.players.find(p=>p.id===g.actor)?.name,deadline:g.deadline,count:g.count,eligible:g.eligible,question:g.question,choices:g.choices,unit:g.unit,correct:g.correct,explanation:g.explanation,word:g.word,outcome:g.outcome}:null,event:e?{id:e.id,type:e.type,phase:e.phase,title:e.title,ends:e.ends,options:e.options?.map(o=>({label:o.label})),count:e.count,eligible:e.eligible,results:e.results?.map(o=>({label:o.label,count:o.count})),targetName:e.targetName,success:e.success,ranking:e.ranking}:null});}
+  return json({code:v.code,title:v.title,theme:v.settings.event,phase:v.phase,serverTime:t,lead:v.players.find(p=>p.id===v.lead)?.name,players:v.players.map(p=>({name:p.name,online:p.online})),game:g?{type:g.type,name:g.name,number:g.number,total:g.total,actor:v.players.find(p=>p.id===g.actor)?.name,deadline:g.deadline,count:g.count,eligible:g.eligible,question:g.question,choices:g.choices,unit:g.unit,correct:g.correct,explanation:g.explanation,word:g.word,outcome:g.outcome,social:g.social}:null,event:e?{id:e.id,type:e.type,phase:e.phase,title:e.title,ends:e.ends,options:e.options?.map(o=>({label:o.label})),count:e.count,eligible:e.eligible,results:e.results?.map(o=>({label:o.label,count:o.count})),targetName:e.targetName,success:e.success,ranking:e.ranking}:null});}
  if(req.method==='POST'&&path==='/api/create'){
   const b=await jsonBody(req),n=name(b.name),title=clean(b.title,40)||'Soirée entre nous';await rate(env,req,'create',t);
   await env.DB.cleanup(t);

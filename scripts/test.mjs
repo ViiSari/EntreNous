@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import worker from '../supabase/functions/entre-nous/bundle.js';import {SupabaseRepository} from '../server/postgrest.js';
 const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE rooms (code TEXT PRIMARY KEY, rev INTEGER NOT NULL, expires_at INTEGER NOT NULL,data TEXT NOT NULL); CREATE TABLE rates(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL)');
 const origin='https://entre-nous.example';
-const seed={...JSON.parse(readFileSync(new URL('../games.json',import.meta.url))),quiz:JSON.parse(readFileSync(new URL('../questions.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../party.json',import.meta.url)))};
+const seed={...JSON.parse(readFileSync(new URL('../games.json',import.meta.url))),quiz:JSON.parse(readFileSync(new URL('../questions.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../party.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../social.json',import.meta.url)))};
 const stored=Object.fromEntries(Object.entries(seed).map(([m,cards])=>[m,cards.map((card,i)=>({id:crypto.randomUUID(),mode:m,card,active:true,revision:0}))]));
 const originalNow=Date.now;let timeOffset=0;Date.now=()=>originalNow()+timeOffset;
 
@@ -102,7 +102,38 @@ await act(B,'party_auto',{value:false});await act(B,'reveal');await act(B,'lobby
 await act(B,'party_fil',{value:true});await act(B,'party_interval',{value:3});for(let i=0;i<6;i++){timeOffset+=30000;await state(B);await state(A);await state(C)}s=await state(B);assert.equal(s.party.fil,true);assert.ok(s.party.event);assert.equal(s.party.event.type,'vote');
 await act(B,'party_close_vote',{event:s.party.event.id});await act(B,'party_fil',{value:false});await act(B,'party_dismiss',{event:s.party.event.id});
 console.log('OK : banque globale, admin uniquement, validation, contrôle de révision, partie existante inchangée, missions privées, votes agrégés, défi et animateur automatique.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.8.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.8.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+
+// Each of the fourteen added games exercises all stages, TV projection and action authorization.
+const tokens=[A,B,C];s=await act(B,'tv_enable');const tv2=(await req('/api/tv/pair',{code:a.state.code,pin:s.tv.pin})).token;
+const getTV=()=>req('/api/tv/state',undefined,tv2);
+const submitSocial=async (token,value)=>{const v=await state(token);return act(token,'social_submit',{step:v.game.social.step,value})};
+for(const mode of Object.keys(JSON.parse(readFileSync(new URL('../social.json',import.meta.url))))){
+ s=await act(B,'start',{game:mode});assert.ok(s.game.social,mode);assert.equal(s.game.type,mode);
+ let n=0;
+ while((await state(B)).phase==='question'){
+  assert.ok(++n<=40,mode+' stuck');const all=await Promise.all(tokens.map(state)),g=all[0].game,step=g.social.step,stage=g.social.stage,sv=(await getTV()).game.social;
+  assert.equal(sv.secret,null,mode);assert.equal(sv.previous,null,mode);assert.equal(sv.canSubmit,false,mode);
+  if(['intruder','draw','rule','alibi'].includes(mode))assert.ok(all.some(x=>x.game.social.secret),mode);
+  if(mode==='intruder'&&stage==='clue')assert.equal(new Set(all.map(x=>x.game.social.secret)).size,2);
+  if(mode==='draw'&&stage==='guess'){const actor=all.findIndex(x=>x.game.social.actor);assert.equal(all.filter(x=>x.game.social.secret).length,1);await act(tokens[(actor+1)%3],'social_draw',{step,value:[[[1,2]]]},403);await act(tokens[actor],'social_draw',{step,value:[[[10,20],[100,200]]]});assert.deepEqual((await getTV()).game.social.drawing,[[[10,20],[100,200]]]);await submitSocial(tokens[(actor+1)%3],all[actor].game.social.secret);continue}
+  for(let i=0;i<tokens.length;i++){
+   const v=await state(tokens[i]);if(v.phase!=='question'||v.game.social.step!==step)break;const x=v.game.social;if(!x.canSubmit||x.submitted)continue;
+   let value='Réponse '+i;
+   if(x.options.length)value=x.options[0].id;
+   if(stage==='anecdote')value={text:'Une anecdote de test',truth:'true'};
+   if(stage==='chainDraw')value=[[[1,2],[3,4]]];
+   if(['prep','perform'].includes(stage))value='ready';
+   await submitSocial(tokens[i],value);
+  }
+  const after=await state(B);if(after.phase==='question'&&after.game.social.step===step)await act(B,'social_advance',{step});
+ }
+ s=await state(B);assert.ok(s.game.social.result,mode);assert.equal((await getTV()).game.social.result.title,s.game.social.result.title);
+ if(mode==='telephone'){assert.equal(s.game.social.result.chains.length,3);assert.ok(s.game.social.result.chains.every(x=>x.length===4));}
+ await act(B,'lobby');
+}
+await act(B,'tv_disable');
+console.log('OK : 14 nouveaux jeux, tous les cycles, dessins, rôle privé, résultats TV et autorisations.');
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.

@@ -1,4 +1,4 @@
-const ADMIN_MODES=[...GAME_SEQUENCE,...PARTY_MODES];
+const ADMIN_MODES=[...GAME_SEQUENCE,...Object.keys(SOCIAL_NAMES),...PARTY_MODES];
 async function guardAdmin(req,env){const auth=req.headers.get('authorization')||'';if(!/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(auth))throw fail(401,'Connexion administrateur requise.');const user=await env.DB.authUser(auth.slice(7));if(!user?.email||!user.email_confirmed_at||user.is_anonymous||!await env.DB.isAdmin(user.email))throw fail(403,'Accès administrateur refusé.');return user}
 async function adminRoute(req,env,path,url,origin,t){
  if(req.method==='POST'&&path==='/api/admin/magic'){const b=await jsonBody(req),email=String(b.email||'').trim().toLowerCase();if(email.length>254||!await env.DB.isAdmin(email))throw fail(403,'Accès administrateur refusé.');await rate(env,req,'admin-login',t);if(!await env.DB.sendMagic(email,origin+'/admin.html'))throw fail(429,'Envoi impossible. Vérifie la configuration Auth ou réessaie plus tard.');return json({ok:true})}

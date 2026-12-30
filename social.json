@@ -1,0 +1,690 @@
+{
+  "who": [
+    {
+      "q": "Qui organiserait le meilleur pique-nique ?"
+    },
+    {
+      "q": "Qui réussirait à faire rire tout le monde ?"
+    },
+    {
+      "q": "Qui trouverait le chemin sans GPS ?"
+    },
+    {
+      "q": "Qui ferait le meilleur guide touristique ?"
+    },
+    {
+      "q": "Qui arriverait avec le dessert le plus original ?"
+    },
+    {
+      "q": "Qui saurait improviser un discours ?"
+    },
+    {
+      "q": "Qui pourrait inventer un nouveau jeu ?"
+    },
+    {
+      "q": "Qui a le plus probablement une collection insolite ?"
+    },
+    {
+      "q": "Qui serait le meilleur partenaire pour une chasse au trésor ?"
+    },
+    {
+      "q": "Qui ferait le meilleur animateur radio ?"
+    },
+    {
+      "q": "Qui raconterait une histoire captivante ?"
+    },
+    {
+      "q": "Qui ferait le meilleur chef d’expédition ?"
+    }
+  ],
+  "sync": [
+    {
+      "q": "Cite un objet qu’on emporte à la plage."
+    },
+    {
+      "q": "Cite un animal qu’on voit à la ferme."
+    },
+    {
+      "q": "Cite un plat à partager entre amis."
+    },
+    {
+      "q": "Cite une couleur qui évoque les vacances."
+    },
+    {
+      "q": "Cite une chose qu’on trouve dans une cuisine."
+    },
+    {
+      "q": "Cite une excuse pour arriver en retard."
+    },
+    {
+      "q": "Cite une chose qu’on prend en camping."
+    },
+    {
+      "q": "Cite un objet qu’on perd souvent."
+    },
+    {
+      "q": "Cite une activité parfaite un dimanche."
+    },
+    {
+      "q": "Cite quelque chose de rond."
+    },
+    {
+      "q": "Cite une odeur agréable."
+    },
+    {
+      "q": "Cite un cadeau qui fait toujours plaisir."
+    }
+  ],
+  "prefer": [
+    {
+      "q": "Tu préfères…",
+      "a": [
+        "Lire les pensées",
+        "Devenir invisible"
+      ]
+    },
+    {
+      "q": "Un week-end idéal ?",
+      "a": [
+        "Mer",
+        "Montagne"
+      ]
+    },
+    {
+      "q": "Une maison de rêve ?",
+      "a": [
+        "Dans les arbres",
+        "Sur l’eau"
+      ]
+    },
+    {
+      "q": "Un pouvoir magique ?",
+      "a": [
+        "Voler",
+        "Se téléporter"
+      ]
+    },
+    {
+      "q": "En soirée ?",
+      "a": [
+        "Jeux de société",
+        "Karaoké"
+      ]
+    },
+    {
+      "q": "Un voyage ?",
+      "a": [
+        "Sur la Lune",
+        "Dans le passé"
+      ]
+    },
+    {
+      "q": "Un dessert à vie ?",
+      "a": [
+        "Gâteau",
+        "Glace"
+      ]
+    },
+    {
+      "q": "Un animal compagnon ?",
+      "a": [
+        "Dragon minuscule",
+        "Hibou qui parle"
+      ]
+    },
+    {
+      "q": "Un talent instantané ?",
+      "a": [
+        "Dessin",
+        "Danse"
+      ]
+    },
+    {
+      "q": "Une pièce secrète ?",
+      "a": [
+        "Bibliothèque",
+        "Cinéma"
+      ]
+    },
+    {
+      "q": "Un super objet ?",
+      "a": [
+        "Sac sans fond",
+        "Chaussures qui sautent haut"
+      ]
+    },
+    {
+      "q": "Vivre une aventure ?",
+      "a": [
+        "Exploration sous-marine",
+        "Voyage en montgolfière"
+      ]
+    }
+  ],
+  "known": [
+    {
+      "q": "Journée idéale ?",
+      "a": [
+        "Randonnée",
+        "Canapé",
+        "Sortie",
+        "Bricolage"
+      ]
+    },
+    {
+      "q": "Repas favori ?",
+      "a": [
+        "Pizza",
+        "Pâtes",
+        "Crêpes",
+        "Barbecue"
+      ]
+    },
+    {
+      "q": "Vacances rêvées ?",
+      "a": [
+        "Plage",
+        "Montagne",
+        "Ville",
+        "Campagne"
+      ]
+    },
+    {
+      "q": "Soirée parfaite ?",
+      "a": [
+        "Film",
+        "Jeux",
+        "Discussion",
+        "Concert"
+      ]
+    },
+    {
+      "q": "Petit plaisir ?",
+      "a": [
+        "Lire",
+        "Cuisiner",
+        "Musique",
+        "Jardiner"
+      ]
+    },
+    {
+      "q": "Animal préféré ?",
+      "a": [
+        "Chat",
+        "Chien",
+        "Cheval",
+        "Oiseau"
+      ]
+    },
+    {
+      "q": "Saison préférée ?",
+      "a": [
+        "Printemps",
+        "Été",
+        "Automne",
+        "Hiver"
+      ]
+    },
+    {
+      "q": "Un cadeau ?",
+      "a": [
+        "Expérience",
+        "Livre",
+        "Gourmandise",
+        "Objet pratique"
+      ]
+    },
+    {
+      "q": "Un talent ?",
+      "a": [
+        "Danser",
+        "Dessiner",
+        "Cuisiner",
+        "Chanter"
+      ]
+    },
+    {
+      "q": "Une couleur ?",
+      "a": [
+        "Bleu",
+        "Vert",
+        "Rouge",
+        "Violet"
+      ]
+    },
+    {
+      "q": "Un matin libre ?",
+      "a": [
+        "Dormir",
+        "Balade",
+        "Brunch",
+        "Sport"
+      ]
+    },
+    {
+      "q": "Destination surprise ?",
+      "a": [
+        "Île",
+        "Château",
+        "Forêt",
+        "Parc d’attractions"
+      ]
+    }
+  ],
+  "intruder": [
+    {
+      "word": "Montagne",
+      "other": "Colline"
+    },
+    {
+      "word": "Thé",
+      "other": "Café"
+    },
+    {
+      "word": "Train",
+      "other": "Tramway"
+    },
+    {
+      "word": "Chat",
+      "other": "Lynx"
+    },
+    {
+      "word": "Pomme",
+      "other": "Poire"
+    },
+    {
+      "word": "Neige",
+      "other": "Grêle"
+    },
+    {
+      "word": "Château",
+      "other": "Manoir"
+    },
+    {
+      "word": "Coussin",
+      "other": "Oreiller"
+    },
+    {
+      "word": "Bateau",
+      "other": "Canoë"
+    },
+    {
+      "word": "Guitare",
+      "other": "Ukulélé"
+    },
+    {
+      "word": "Plage",
+      "other": "Piscine"
+    },
+    {
+      "word": "Bibliothèque",
+      "other": "Librairie"
+    }
+  ],
+  "truth": [
+    {
+      "text": "Un souvenir de vacances"
+    },
+    {
+      "text": "Une situation drôle à l’école"
+    },
+    {
+      "text": "Un objet perdu puis retrouvé"
+    },
+    {
+      "text": "Un talent inattendu"
+    },
+    {
+      "text": "Une rencontre surprenante"
+    },
+    {
+      "text": "Un quiproquo amusant"
+    },
+    {
+      "text": "Une aventure en cuisine"
+    },
+    {
+      "text": "Une surprise reçue"
+    },
+    {
+      "text": "Une première fois mémorable"
+    },
+    {
+      "text": "Une situation avec un animal"
+    },
+    {
+      "text": "Une invention bricolée"
+    },
+    {
+      "text": "Une journée qui ne s’est pas passée comme prévu"
+    }
+  ],
+  "alibi": [
+    {
+      "text": "Vous avez passé l’après-midi à préparer une fête surprise.",
+      "q": "Quel objet avez-vous acheté et où ?"
+    },
+    {
+      "text": "Vous avez participé à un concours de cuisine.",
+      "q": "Quel plat avez-vous préparé ?"
+    },
+    {
+      "text": "Vous avez exploré un vieux grenier.",
+      "q": "Qu’avez-vous trouvé dans une boîte ?"
+    },
+    {
+      "text": "Vous avez pris un train pour une excursion.",
+      "q": "Où êtes-vous descendus et pourquoi ?"
+    },
+    {
+      "text": "Vous avez organisé un pique-nique.",
+      "q": "Quel dessert aviez-vous apporté ?"
+    },
+    {
+      "text": "Vous avez visité un musée insolite.",
+      "q": "Quelle œuvre vous a surpris ?"
+    },
+    {
+      "text": "Vous avez créé un spectacle.",
+      "q": "Quel était le nom du spectacle ?"
+    },
+    {
+      "text": "Vous avez attendu un ami au café.",
+      "q": "Qu’avez-vous commandé ?"
+    },
+    {
+      "text": "Vous avez visité un marché.",
+      "q": "Quel stand avez-vous préféré ?"
+    },
+    {
+      "text": "Vous avez monté un meuble ensemble.",
+      "q": "Quelle pièce manquait ?"
+    },
+    {
+      "text": "Vous avez organisé une chasse au trésor.",
+      "q": "Où était caché le dernier indice ?"
+    },
+    {
+      "text": "Vous avez joué à la loterie du village.",
+      "q": "Quel prix avez-vous remporté ?"
+    }
+  ],
+  "story": [
+    {
+      "text": "Un matin, la boîte aux lettres contenait une petite clé dorée."
+    },
+    {
+      "text": "Au fond du jardin, une porte bleue apparut soudain."
+    },
+    {
+      "text": "Le train s’arrêta devant une gare qui n’était sur aucune carte."
+    },
+    {
+      "text": "Ce soir-là, le chat se mit à parler."
+    },
+    {
+      "text": "Un colis sans adresse arriva au milieu du repas."
+    },
+    {
+      "text": "La montre indiquait treize heures alors que minuit sonnait."
+    },
+    {
+      "text": "Le vieux livre s’ouvrit tout seul à une page blanche."
+    },
+    {
+      "text": "Une montgolfière se posa devant la maison."
+    },
+    {
+      "text": "Le miroir reflétait un paysage inconnu."
+    },
+    {
+      "text": "Le gâteau d’anniversaire contenait un message secret."
+    },
+    {
+      "text": "Le village se réveilla sous une pluie de confettis."
+    },
+    {
+      "text": "Au cinéma, un personnage sortit de l’écran."
+    }
+  ],
+  "improv": [
+    {
+      "text": "Un employé de banque et un client qui veut déposer un dragon."
+    },
+    {
+      "text": "Deux touristes essaient de commander un plat sans connaître la langue."
+    },
+    {
+      "text": "Un astronaute explique à un enfant pourquoi sa fusée est en panne."
+    },
+    {
+      "text": "Un vendeur vante une chaise qui refuse qu’on s’assoie."
+    },
+    {
+      "text": "Deux détectives enquêtent sur la disparition d’un gâteau."
+    },
+    {
+      "text": "Un serveur veut persuader un client de goûter une soupe mystérieuse."
+    },
+    {
+      "text": "Un présentateur météo annonce des chutes de chaussettes."
+    },
+    {
+      "text": "Deux explorateurs rencontrent une porte qui parle."
+    },
+    {
+      "text": "Un coiffeur et un client qui veut une coupe invisible."
+    },
+    {
+      "text": "Un guide de musée improvise l’histoire d’un objet banal."
+    },
+    {
+      "text": "Deux voisins découvrent un pingouin dans le jardin."
+    },
+    {
+      "text": "Un chef et son apprenti défendent un dessert complètement raté."
+    }
+  ],
+  "invention": [
+    {
+      "text": "Invente un objet qui retrouve les chaussettes perdues."
+    },
+    {
+      "text": "Imagine un appareil qui transforme les mauvaises journées."
+    },
+    {
+      "text": "Invente une solution pour finir la vaisselle sans effort."
+    },
+    {
+      "text": "Imagine un meuble pour un appartement minuscule."
+    },
+    {
+      "text": "Invente un réveil qui ne fâche personne."
+    },
+    {
+      "text": "Imagine une machine à fabriquer des compliments."
+    },
+    {
+      "text": "Invente un accessoire de voyage pour les étourdis."
+    },
+    {
+      "text": "Imagine un objet permettant de parler aux plantes."
+    },
+    {
+      "text": "Invente un véhicule pour les escaliers."
+    },
+    {
+      "text": "Imagine un parapluie multifonction."
+    },
+    {
+      "text": "Invente une machine qui organise une fête."
+    },
+    {
+      "text": "Imagine un objet qu’on offrirait à un extraterrestre."
+    }
+  ],
+  "caption": [
+    {
+      "text": "🐈 📦 👑 — Un chat couronné dans un carton."
+    },
+    {
+      "text": "🐧 🌴 ☀️ — Un pingouin en vacances au soleil."
+    },
+    {
+      "text": "🦖 ☕ 📱 — Un dinosaure au café avec son téléphone."
+    },
+    {
+      "text": "🐸 🎩 🚪 — Une grenouille élégante devant une porte."
+    },
+    {
+      "text": "👻 🛒 🥕 — Un fantôme fait ses courses."
+    },
+    {
+      "text": "🤖 🌷 💌 — Un robot offre une fleur."
+    },
+    {
+      "text": "🐕 🕶️ 🚗 — Un chien en lunettes de soleil dans une voiture."
+    },
+    {
+      "text": "🐙 🎹 🎶 — Une pieuvre joue du piano."
+    },
+    {
+      "text": "🦉 🧁 🕯️ — Un hibou devant un gâteau."
+    },
+    {
+      "text": "🐌 🏁 🏎️ — Un escargot sur une piste de course."
+    },
+    {
+      "text": "🦊 📚 🔦 — Un renard lit en cachette."
+    },
+    {
+      "text": "🐢 🎒 🗺️ — Une tortue part à l’aventure."
+    }
+  ],
+  "telephone": [
+    {
+      "text": "Un chat pilote une montgolfière."
+    },
+    {
+      "text": "Un éléphant prend un bain de soleil."
+    },
+    {
+      "text": "Une grenouille joue de la guitare."
+    },
+    {
+      "text": "Un robot prépare des crêpes."
+    },
+    {
+      "text": "Un chien porte un chapeau de pirate."
+    },
+    {
+      "text": "Une tortue fait du vélo."
+    },
+    {
+      "text": "Un dragon arrose des plantes."
+    },
+    {
+      "text": "Un pingouin joue au basket."
+    },
+    {
+      "text": "Un escargot mange une pizza."
+    },
+    {
+      "text": "Un hibou conduit un train."
+    },
+    {
+      "text": "Un renard tient un parapluie."
+    },
+    {
+      "text": "Une pieuvre fait du jardinage."
+    }
+  ],
+  "draw": [
+    {
+      "word": "Parapluie"
+    },
+    {
+      "word": "Château"
+    },
+    {
+      "word": "Montgolfière"
+    },
+    {
+      "word": "Guitare"
+    },
+    {
+      "word": "Escargot"
+    },
+    {
+      "word": "Panda"
+    },
+    {
+      "word": "Phare"
+    },
+    {
+      "word": "Cactus"
+    },
+    {
+      "word": "Aspirateur"
+    },
+    {
+      "word": "Papillon"
+    },
+    {
+      "word": "Toboggan"
+    },
+    {
+      "word": "Bonhomme de neige"
+    }
+  ],
+  "rule": [
+    {
+      "text": "Acceptés : pomme, poire, pêche. Refusés : banane, kiwi, orange.",
+      "rule": "Les mots commencent par P."
+    },
+    {
+      "text": "Acceptés : chat, lune, vélo. Refusés : table, maison, bateau.",
+      "rule": "Le mot contient quatre lettres."
+    },
+    {
+      "text": "Acceptés : radar, kayak, elle. Refusés : moto, chien, rose.",
+      "rule": "Le mot se lit dans les deux sens."
+    },
+    {
+      "text": "Acceptés : ballon, pomme, tasse. Refusés : vélo, chat, lampe.",
+      "rule": "Le mot contient deux lettres identiques consécutives."
+    },
+    {
+      "text": "Acceptés : kiwi, taxi, sushi. Refusés : pomme, lune, vélo.",
+      "rule": "Le mot finit par I."
+    },
+    {
+      "text": "Acceptés : pomme, chaise, voiture. Refusés : vin, mur, nez.",
+      "rule": "Le mot contient la lettre E."
+    },
+    {
+      "text": "Acceptés : ours, arbre, orage. Refusés : train, vélo, ballon.",
+      "rule": "Le mot commence par une voyelle."
+    },
+    {
+      "text": "Acceptés : chat, château, chapeau. Refusés : chien, lapin, souris.",
+      "rule": "Le mot commence par CHA."
+    },
+    {
+      "text": "Acceptés : mer, fer, hiver. Refusés : été, pluie, nuage.",
+      "rule": "Le mot finit par ER."
+    },
+    {
+      "text": "Acceptés : ananas, banane, avocat. Refusés : melon, citron, kiwi.",
+      "rule": "Le mot contient au moins deux A."
+    },
+    {
+      "text": "Acceptés : six, dix, deux. Refusés : trois, quatre, cinq.",
+      "rule": "Le mot finit par X."
+    },
+    {
+      "text": "Acceptés : lune, prune, dune. Refusés : soleil, sable, nuage.",
+      "rule": "Le mot finit par UNE."
+    }
+  ]
+}
