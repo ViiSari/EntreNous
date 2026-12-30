@@ -1,24 +1,980 @@
 {
-"truefalse":[
-{"q":"Les pieuvres possèdent trois cœurs.","c":0,"ex":"Deux irriguent les branchies, le troisième le reste du corps."},
-{"q":"Le soleil est une planète.","c":1,"ex":"C'est une étoile."},
-{"q":"Le sucre ordinaire est plus dense que l'eau à l'état solide.","c":0,"ex":"La densité du saccharose solide dépasse celle de l'eau."},
-{"q":"Les chauves-souris sont totalement aveugles.","c":1,"ex":"Elles voient, et beaucoup utilisent aussi l'écholocation."},
-{"q":"L'Antarctique est un désert.","c":0,"ex":"Les précipitations y sont très rares."},
-{"q":"Une année bissextile possède 365 jours.","c":1,"ex":"Elle compte 366 jours."},
-{"q":"Le Mont-Saint-Michel se trouve en Normandie.","c":0,"ex":"Il se situe dans le département de la Manche."},
-{"q":"Les manchots vivent naturellement au pôle Nord.","c":1,"ex":"Ils vivent principalement dans l'hémisphère Sud."},
-{"q":"Le son se propage dans le vide.","c":1,"ex":"Le son nécessite un milieu matériel."},
-{"q":"Le cœur d'une crevette se trouve dans son céphalothorax.","c":0,"ex":"La tête et le thorax forment cette région."},
-{"q":"Le flamant rose doit une partie de sa couleur à son alimentation.","c":0,"ex":"Les caroténoïdes alimentaires contribuent à sa couleur."},
-{"q":"Un carré est aussi un rectangle.","c":0,"ex":"Il possède quatre angles droits."},
-{"q":"Le symbole chimique de l'or est Ag.","c":1,"ex":"Au désigne l'or, Ag l'argent."},
-{"q":"La lune produit elle-même sa lumière visible.","c":1,"ex":"Elle réfléchit principalement celle du Soleil."},
-{"q":"Un escargot a des dents.","c":0,"ex":"Sa radula contient de très nombreuses petites dents."},
-{"q":"Le koala est un ours.","c":1,"ex":"C'est un marsupial."}
-],
-"mime":[
-{"word":"Faire du vélo"},{"word":"Un chat qui se réveille"},{"word":"Chercher ses lunettes"},{"word":"Un pingouin sur la glace"},{"word":"Ouvrir un parapluie dans le vent"},{"word":"Pêcher un poisson énorme"},{"word":"Un chef cuisinier"},{"word":"Monter une tente"},{"word":"Un robot en panne"},{"word":"Faire du ski"},{"word":"Un singe qui épluche une orange"},{"word":"Se brosser les dents"},{"word":"Rater son bus"},{"word":"Un astronaute"},{"word":"Un chef d'orchestre"},{"word":"Souffler des bougies"},{"word":"Un serveur maladroit"},{"word":"Jouer au bowling"},{"word":"Porter un carton trop lourd"},{"word":"Un magicien"}],
-"taboo":[
-{"word":"Pizza","ban":["Italie","Tomate","Fromage","Pâte","Four"]},{"word":"Bicyclette","ban":["Vélo","Roues","Pédales","Guidon","Tour de France"]},{"word":"Neige","ban":["Blanc","Hiver","Froid","Flocon","Ski"]},{"word":"Cinéma","ban":["Film","Écran","Acteur","Popcorn","Salle"]},{"word":"Anniversaire","ban":["Gâteau","Bougie","Cadeau","Âge","Fête"]},{"word":"Girafe","ban":["Cou","Savane","Animal","Grand","Taches"]},{"word":"Bibliothèque","ban":["Livre","Lire","Emprunter","Étagère","Silence"]},{"word":"Téléphone","ban":["Appeler","Écran","Message","Portable","Numéro"]},{"word":"Boulangerie","ban":["Pain","Croissant","Farine","Four","Baguette"]},{"word":"Parapluie","ban":["Pluie","Mouillé","Ouvrir","Manche","Météo"]},{"word":"Voyage","ban":["Vacances","Valise","Avion","Partir","Destination"]},{"word":"Pompier","ban":["Feu","Camion","Échelle","Incendie","Secours"]},{"word":"Chocolat","ban":["Cacao","Tablette","Sucré","Noir","Dessert"]},{"word":"Jardin","ban":["Plante","Fleur","Herbe","Arrosoir","Maison"]},{"word":"Horloge","ban":["Heure","Temps","Aiguille","Minute","Montre"]},{"word":"Océan","ban":["Mer","Eau","Vagues","Plage","Poisson"]},{"word":"Fantôme","ban":["Maison","Hanté","Esprit","Drap","Peur"]},{"word":"Renard","ban":["Roux","Queue","Animal","Forêt","Rusé"]},{"word":"Escalier","ban":["Marche","Monter","Descendre","Étage","Rampe"]},{"word":"Nuage","ban":["Ciel","Pluie","Blanc","Météo","Vapeur"]}]
+  "truefalse": [
+    {
+      "q": "Les pieuvres possèdent trois cœurs.",
+      "c": 0,
+      "ex": "Deux irriguent les branchies, le troisième le reste du corps."
+    },
+    {
+      "q": "Le soleil est une planète.",
+      "c": 1,
+      "ex": "C'est une étoile."
+    },
+    {
+      "q": "Le sucre ordinaire est plus dense que l'eau à l'état solide.",
+      "c": 0,
+      "ex": "La densité du saccharose solide dépasse celle de l'eau."
+    },
+    {
+      "q": "Les chauves-souris sont totalement aveugles.",
+      "c": 1,
+      "ex": "Elles voient, et beaucoup utilisent aussi l'écholocation."
+    },
+    {
+      "q": "L'Antarctique est un désert.",
+      "c": 0,
+      "ex": "Les précipitations y sont très rares."
+    },
+    {
+      "q": "Une année bissextile possède 365 jours.",
+      "c": 1,
+      "ex": "Elle compte 366 jours."
+    },
+    {
+      "q": "Le Mont-Saint-Michel se trouve en Normandie.",
+      "c": 0,
+      "ex": "Il se situe dans le département de la Manche."
+    },
+    {
+      "q": "Les manchots vivent naturellement au pôle Nord.",
+      "c": 1,
+      "ex": "Ils vivent principalement dans l'hémisphère Sud."
+    },
+    {
+      "q": "Le son se propage dans le vide.",
+      "c": 1,
+      "ex": "Le son nécessite un milieu matériel."
+    },
+    {
+      "q": "Le cœur d'une crevette se trouve dans son céphalothorax.",
+      "c": 0,
+      "ex": "La tête et le thorax forment cette région."
+    },
+    {
+      "q": "Le flamant rose doit une partie de sa couleur à son alimentation.",
+      "c": 0,
+      "ex": "Les caroténoïdes alimentaires contribuent à sa couleur."
+    },
+    {
+      "q": "Un carré est aussi un rectangle.",
+      "c": 0,
+      "ex": "Il possède quatre angles droits."
+    },
+    {
+      "q": "Le symbole chimique de l'or est Ag.",
+      "c": 1,
+      "ex": "Au désigne l'or, Ag l'argent."
+    },
+    {
+      "q": "La lune produit elle-même sa lumière visible.",
+      "c": 1,
+      "ex": "Elle réfléchit principalement celle du Soleil."
+    },
+    {
+      "q": "Un escargot a des dents.",
+      "c": 0,
+      "ex": "Sa radula contient de très nombreuses petites dents."
+    },
+    {
+      "q": "Le koala est un ours.",
+      "c": 1,
+      "ex": "C'est un marsupial."
+    },
+    {
+      "q": "Une araignée possède six pattes.",
+      "c": 1,
+      "ex": "Elle en possède huit."
+    },
+    {
+      "q": "La Terre tourne autour du Soleil.",
+      "c": 0,
+      "ex": "Une orbite dure environ un an."
+    },
+    {
+      "q": "Le diamant est constitué de carbone.",
+      "c": 0,
+      "ex": "C'est une forme cristalline du carbone."
+    },
+    {
+      "q": "Le vélo est apparu avant l'automobile à moteur.",
+      "c": 0,
+      "ex": "Des précurseurs de vélos existaient au début du XIXe siècle."
+    },
+    {
+      "q": "Le nombre zéro est pair.",
+      "c": 0,
+      "ex": "Il est divisible par deux."
+    },
+    {
+      "q": "Toutes les espèces d'oiseaux savent voler.",
+      "c": 1,
+      "ex": "L'autruche et les manchots ne volent pas."
+    },
+    {
+      "q": "Le lait de vache contient naturellement du lactose.",
+      "c": 0,
+      "ex": "C'est un sucre naturellement présent dans le lait."
+    },
+    {
+      "q": "Un triangle peut avoir deux angles droits.",
+      "c": 1,
+      "ex": "La somme de ses angles dans le plan est de 180 degrés."
+    },
+    {
+      "q": "Le Danube traverse Vienne.",
+      "c": 0,
+      "ex": "Vienne est située sur le Danube."
+    },
+    {
+      "q": "Un litre contient cent millilitres.",
+      "c": 1,
+      "ex": "Un litre contient mille millilitres."
+    },
+    {
+      "q": "La tomate est un fruit au sens botanique.",
+      "c": 0,
+      "ex": "Elle provient de la fleur et contient des graines."
+    },
+    {
+      "q": "Le mot 'radar' se lit dans les deux sens.",
+      "c": 0,
+      "ex": "C'est un palindrome."
+    },
+    {
+      "q": "Les baleines sont des poissons.",
+      "c": 1,
+      "ex": "Ce sont des mammifères."
+    },
+    {
+      "q": "Le cuivre est un métal.",
+      "c": 0,
+      "ex": "Il est utilisé notamment en électricité."
+    },
+    {
+      "q": "Le rectangle possède quatre angles droits.",
+      "c": 0,
+      "ex": "C'est sa définition."
+    },
+    {
+      "q": "Le piano possède généralement des cordes.",
+      "c": 0,
+      "ex": "Elles sont frappées par des marteaux."
+    }
+  ],
+  "mime": [
+    {
+      "word": "Faire du vélo"
+    },
+    {
+      "word": "Un chat qui se réveille"
+    },
+    {
+      "word": "Chercher ses lunettes"
+    },
+    {
+      "word": "Un pingouin sur la glace"
+    },
+    {
+      "word": "Ouvrir un parapluie dans le vent"
+    },
+    {
+      "word": "Pêcher un poisson énorme"
+    },
+    {
+      "word": "Un chef cuisinier"
+    },
+    {
+      "word": "Monter une tente"
+    },
+    {
+      "word": "Un robot en panne"
+    },
+    {
+      "word": "Faire du ski"
+    },
+    {
+      "word": "Un singe qui épluche une orange"
+    },
+    {
+      "word": "Se brosser les dents"
+    },
+    {
+      "word": "Rater son bus"
+    },
+    {
+      "word": "Un astronaute"
+    },
+    {
+      "word": "Un chef d'orchestre"
+    },
+    {
+      "word": "Souffler des bougies"
+    },
+    {
+      "word": "Un serveur maladroit"
+    },
+    {
+      "word": "Jouer au bowling"
+    },
+    {
+      "word": "Porter un carton trop lourd"
+    },
+    {
+      "word": "Un magicien"
+    },
+    {
+      "word": "Éplucher des pommes de terre"
+    },
+    {
+      "word": "Marcher sur des œufs"
+    },
+    {
+      "word": "Changer une roue"
+    },
+    {
+      "word": "Un chat qui chasse une mouche"
+    },
+    {
+      "word": "Un facteur pressé"
+    },
+    {
+      "word": "Faire une crêpe"
+    },
+    {
+      "word": "Un chien qui demande à sortir"
+    },
+    {
+      "word": "Gonfler un matelas"
+    },
+    {
+      "word": "Une girafe qui boit"
+    },
+    {
+      "word": "Ramer dans une barque"
+    },
+    {
+      "word": "Plier un drap housse"
+    },
+    {
+      "word": "Essayer des chaussures trop petites"
+    },
+    {
+      "word": "Faire du patin à roulettes"
+    },
+    {
+      "word": "Chercher un trésor"
+    },
+    {
+      "word": "Un photographe animalier"
+    },
+    {
+      "word": "Faire du jardinage"
+    }
+  ],
+  "taboo": [
+    {
+      "word": "Pizza",
+      "ban": [
+        "Italie",
+        "Tomate",
+        "Fromage",
+        "Pâte",
+        "Four"
+      ]
+    },
+    {
+      "word": "Bicyclette",
+      "ban": [
+        "Vélo",
+        "Roues",
+        "Pédales",
+        "Guidon",
+        "Tour de France"
+      ]
+    },
+    {
+      "word": "Neige",
+      "ban": [
+        "Blanc",
+        "Hiver",
+        "Froid",
+        "Flocon",
+        "Ski"
+      ]
+    },
+    {
+      "word": "Cinéma",
+      "ban": [
+        "Film",
+        "Écran",
+        "Acteur",
+        "Popcorn",
+        "Salle"
+      ]
+    },
+    {
+      "word": "Anniversaire",
+      "ban": [
+        "Gâteau",
+        "Bougie",
+        "Cadeau",
+        "Âge",
+        "Fête"
+      ]
+    },
+    {
+      "word": "Girafe",
+      "ban": [
+        "Cou",
+        "Savane",
+        "Animal",
+        "Grand",
+        "Taches"
+      ]
+    },
+    {
+      "word": "Bibliothèque",
+      "ban": [
+        "Livre",
+        "Lire",
+        "Emprunter",
+        "Étagère",
+        "Silence"
+      ]
+    },
+    {
+      "word": "Téléphone",
+      "ban": [
+        "Appeler",
+        "Écran",
+        "Message",
+        "Portable",
+        "Numéro"
+      ]
+    },
+    {
+      "word": "Boulangerie",
+      "ban": [
+        "Pain",
+        "Croissant",
+        "Farine",
+        "Four",
+        "Baguette"
+      ]
+    },
+    {
+      "word": "Parapluie",
+      "ban": [
+        "Pluie",
+        "Mouillé",
+        "Ouvrir",
+        "Manche",
+        "Météo"
+      ]
+    },
+    {
+      "word": "Voyage",
+      "ban": [
+        "Vacances",
+        "Valise",
+        "Avion",
+        "Partir",
+        "Destination"
+      ]
+    },
+    {
+      "word": "Pompier",
+      "ban": [
+        "Feu",
+        "Camion",
+        "Échelle",
+        "Incendie",
+        "Secours"
+      ]
+    },
+    {
+      "word": "Chocolat",
+      "ban": [
+        "Cacao",
+        "Tablette",
+        "Sucré",
+        "Noir",
+        "Dessert"
+      ]
+    },
+    {
+      "word": "Jardin",
+      "ban": [
+        "Plante",
+        "Fleur",
+        "Herbe",
+        "Arrosoir",
+        "Maison"
+      ]
+    },
+    {
+      "word": "Horloge",
+      "ban": [
+        "Heure",
+        "Temps",
+        "Aiguille",
+        "Minute",
+        "Montre"
+      ]
+    },
+    {
+      "word": "Océan",
+      "ban": [
+        "Mer",
+        "Eau",
+        "Vagues",
+        "Plage",
+        "Poisson"
+      ]
+    },
+    {
+      "word": "Fantôme",
+      "ban": [
+        "Maison",
+        "Hanté",
+        "Esprit",
+        "Drap",
+        "Peur"
+      ]
+    },
+    {
+      "word": "Renard",
+      "ban": [
+        "Roux",
+        "Queue",
+        "Animal",
+        "Forêt",
+        "Rusé"
+      ]
+    },
+    {
+      "word": "Escalier",
+      "ban": [
+        "Marche",
+        "Monter",
+        "Descendre",
+        "Étage",
+        "Rampe"
+      ]
+    },
+    {
+      "word": "Nuage",
+      "ban": [
+        "Ciel",
+        "Pluie",
+        "Blanc",
+        "Météo",
+        "Vapeur"
+      ]
+    },
+    {
+      "word": "Château",
+      "ban": [
+        "Roi",
+        "Reine",
+        "Tour",
+        "Forteresse",
+        "Princesse"
+      ]
+    },
+    {
+      "word": "Train",
+      "ban": [
+        "Gare",
+        "Rail",
+        "Wagon",
+        "Voyage",
+        "Locomotive"
+      ]
+    },
+    {
+      "word": "Moustique",
+      "ban": [
+        "Piqûre",
+        "Sang",
+        "Insecte",
+        "Été",
+        "Bruit"
+      ]
+    },
+    {
+      "word": "Boussole",
+      "ban": [
+        "Nord",
+        "Sud",
+        "Aiguille",
+        "Orientation",
+        "Carte"
+      ]
+    },
+    {
+      "word": "Fromage",
+      "ban": [
+        "Lait",
+        "Vache",
+        "Camembert",
+        "Affinage",
+        "Croûte"
+      ]
+    },
+    {
+      "word": "Lunettes",
+      "ban": [
+        "Yeux",
+        "Voir",
+        "Verre",
+        "Monture",
+        "Vue"
+      ]
+    },
+    {
+      "word": "Ours",
+      "ban": [
+        "Brun",
+        "Miel",
+        "Forêt",
+        "Animal",
+        "Griffe"
+      ]
+    },
+    {
+      "word": "Piscine",
+      "ban": [
+        "Eau",
+        "Nager",
+        "Maillot",
+        "Plongeon",
+        "Chlore"
+      ]
+    },
+    {
+      "word": "Tortue",
+      "ban": [
+        "Carapace",
+        "Lent",
+        "Reptile",
+        "Mer",
+        "Animal"
+      ]
+    },
+    {
+      "word": "Carte postale",
+      "ban": [
+        "Vacances",
+        "Timbre",
+        "Adresse",
+        "Écrire",
+        "Photo"
+      ]
+    },
+    {
+      "word": "Bibliothécaire",
+      "ban": [
+        "Livre",
+        "Bibliothèque",
+        "Lire",
+        "Prêt",
+        "Rayon"
+      ]
+    },
+    {
+      "word": "Piano",
+      "ban": [
+        "Touches",
+        "Musique",
+        "Instrument",
+        "Clavier",
+        "Note"
+      ]
+    },
+    {
+      "word": "Cadeau",
+      "ban": [
+        "Surprise",
+        "Emballage",
+        "Anniversaire",
+        "Offrir",
+        "Noël"
+      ]
+    },
+    {
+      "word": "Aspirateur",
+      "ban": [
+        "Poussière",
+        "Ménage",
+        "Sol",
+        "Tube",
+        "Nettoyer"
+      ]
+    },
+    {
+      "word": "Montagne",
+      "ban": [
+        "Sommet",
+        "Altitude",
+        "Randonnée",
+        "Neige",
+        "Vallée"
+      ]
+    },
+    {
+      "word": "Calendrier",
+      "ban": [
+        "Date",
+        "Jour",
+        "Mois",
+        "Année",
+        "Semaine"
+      ]
+    }
+  ],
+  "estimate": [
+    {
+      "q": "Combien de minutes compte une journée complète ?",
+      "c": 1440,
+      "unit": "minutes",
+      "ex": "24 × 60 = 1 440."
+    },
+    {
+      "q": "Combien de cases compte un échiquier ?",
+      "c": 64,
+      "unit": "cases",
+      "ex": "8 × 8."
+    },
+    {
+      "q": "Combien de grammes y a-t-il dans 2,5 kg ?",
+      "c": 2500,
+      "unit": "g",
+      "ex": "1 kg = 1 000 g."
+    },
+    {
+      "q": "Combien de secondes durent trois minutes et demie ?",
+      "c": 210,
+      "unit": "secondes",
+      "ex": "3,5 × 60."
+    },
+    {
+      "q": "Combien de cartes contient un jeu standard sans jokers ?",
+      "c": 52,
+      "unit": "cartes",
+      "ex": "4 couleurs de 13 cartes."
+    },
+    {
+      "q": "Combien de kilomètres mesure un marathon officiel ?",
+      "c": 42.195,
+      "unit": "km",
+      "ex": "42 km et 195 mètres."
+    },
+    {
+      "q": "Combien de jours compte une année bissextile ?",
+      "c": 366,
+      "unit": "jours",
+      "ex": "Le mois de février a 29 jours."
+    },
+    {
+      "q": "Combien de centimètres y a-t-il dans 15 mètres ?",
+      "c": 1500,
+      "unit": "cm",
+      "ex": "15 × 100."
+    },
+    {
+      "q": "Combien de joueurs sont sur le terrain au début d'un match classique de basket-ball (deux équipes) ?",
+      "c": 10,
+      "unit": "joueurs",
+      "ex": "Cinq joueurs par équipe."
+    },
+    {
+      "q": "À quelle température l'eau pure gèle-t-elle à pression atmosphérique normale ?",
+      "c": 0,
+      "unit": "°C",
+      "ex": "Zéro degré Celsius."
+    },
+    {
+      "q": "Combien de points y a-t-il au total sur les faces d'un dé classique ?",
+      "c": 21,
+      "unit": "points",
+      "ex": "1 + 2 + 3 + 4 + 5 + 6."
+    },
+    {
+      "q": "Combien d'heures contient une semaine ?",
+      "c": 168,
+      "unit": "heures",
+      "ex": "7 × 24."
+    },
+    {
+      "q": "Combien de touches possède un piano moderne standard ?",
+      "c": 88,
+      "unit": "touches",
+      "ex": "52 blanches et 36 noires."
+    },
+    {
+      "q": "Combien de mètres font trois kilomètres et demi ?",
+      "c": 3500,
+      "unit": "m",
+      "ex": "3,5 × 1 000."
+    },
+    {
+      "q": "Combien de degrés mesure un tour complet ?",
+      "c": 360,
+      "unit": "degrés",
+      "ex": "Un cercle complet."
+    },
+    {
+      "q": "Combien de litres représentent 750 centilitres ?",
+      "c": 7.5,
+      "unit": "L",
+      "ex": "100 cL = 1 L."
+    },
+    {
+      "q": "Combien de centimes valent 17 euros et 50 centimes ?",
+      "c": 1750,
+      "unit": "centimes",
+      "ex": "17 × 100 + 50."
+    },
+    {
+      "q": "Combien de côtés possèdent ensemble trois pentagones ?",
+      "c": 15,
+      "unit": "côtés",
+      "ex": "3 × 5."
+    },
+    {
+      "q": "Combien de secondes compte une heure ?",
+      "c": 3600,
+      "unit": "secondes",
+      "ex": "60 × 60."
+    },
+    {
+      "q": "Combien de pattes ont ensemble quatre araignées ?",
+      "c": 32,
+      "unit": "pattes",
+      "ex": "4 × 8."
+    }
+  ],
+  "riddle": [
+    {
+      "q": "Je grandis quand on m'enlève de la matière. Qui suis-je ?",
+      "a": [
+        "Une bougie",
+        "Un trou",
+        "Une plante",
+        "Un miroir"
+      ],
+      "c": 1,
+      "ex": ""
+    },
+    {
+      "q": "Je peux être cassé sans être touché. Que suis-je ?",
+      "a": [
+        "Une promesse",
+        "Un mur",
+        "Une vitre",
+        "Un œuf"
+      ],
+      "c": 0,
+      "ex": ""
+    },
+    {
+      "q": "Je possède des aiguilles, mais je ne sais pas coudre.",
+      "a": [
+        "Un livre",
+        "Une horloge",
+        "Un ballon",
+        "Un tabouret"
+      ],
+      "c": 1,
+      "ex": ""
+    },
+    {
+      "q": "Je te suis quand il fait clair, mais je disparais dans le noir.",
+      "a": [
+        "Une ombre",
+        "Une écharpe",
+        "Un écho",
+        "Une poussière"
+      ],
+      "c": 0,
+      "ex": ""
+    },
+    {
+      "q": "Je suis plein de trous, mais je peux retenir de l'eau.",
+      "a": [
+        "Un caillou",
+        "Une éponge",
+        "Une assiette",
+        "Un verre"
+      ],
+      "c": 1,
+      "ex": ""
+    },
+    {
+      "q": "Je suis à toi, mais les autres prononcent souvent plus que toi.",
+      "a": [
+        "Ton prénom",
+        "Ton manteau",
+        "Ton âge",
+        "Ton sac"
+      ],
+      "c": 0,
+      "ex": ""
+    },
+    {
+      "q": "J'ai des dents mais je ne mange pas.",
+      "a": [
+        "Un crocodile",
+        "Un peigne",
+        "Un cheval",
+        "Un requin"
+      ],
+      "c": 1,
+      "ex": ""
+    },
+    {
+      "q": "Plus il y en a, moins on voit.",
+      "a": [
+        "Des lampes",
+        "Des fenêtres",
+        "De l'obscurité",
+        "Des miroirs"
+      ],
+      "c": 2,
+      "ex": ""
+    },
+    {
+      "q": "Qu'est-ce qui monte toujours mais ne redescend jamais ?",
+      "a": [
+        "Un ballon",
+        "Un ascenseur",
+        "La marée",
+        "Ton âge"
+      ],
+      "c": 3,
+      "ex": ""
+    },
+    {
+      "q": "Je voyage autour du monde en restant collé dans un coin.",
+      "a": [
+        "Un timbre",
+        "Un bateau",
+        "Une roue",
+        "Un atlas"
+      ],
+      "c": 0,
+      "ex": ""
+    },
+    {
+      "q": "J'ai des pages mais je ne suis pas un arbre.",
+      "a": [
+        "Une gomme",
+        "Un livre",
+        "Un parapluie",
+        "Un crayon"
+      ],
+      "c": 1,
+      "ex": ""
+    },
+    {
+      "q": "Je peux être ouvert et fermé, sans porte ni serrure, et raconter une histoire.",
+      "a": [
+        "Un livre",
+        "Une fenêtre",
+        "Un coffre",
+        "Un robinet"
+      ],
+      "c": 0,
+      "ex": ""
+    },
+    {
+      "q": "Je suis au milieu de 'Paris' sans jamais visiter la ville. Quelle lettre suis-je ?",
+      "a": [
+        "P",
+        "A",
+        "R",
+        "S"
+      ],
+      "c": 2,
+      "ex": ""
+    },
+    {
+      "q": "Deux pères et deux fils mangent chacun une pomme. Trois pommes suffisent. Combien sont-ils ?",
+      "a": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "c": 1,
+      "ex": "Un grand-père, son fils et son petit-fils."
+    },
+    {
+      "q": "Un panier contient six pommes. Tu en prends deux : combien en as-tu ?",
+      "a": [
+        "2",
+        "4",
+        "6",
+        "8"
+      ],
+      "c": 0,
+      "ex": ""
+    },
+    {
+      "q": "Quel mois compte au moins 28 jours ?",
+      "a": [
+        "Février uniquement",
+        "Juin uniquement",
+        "Décembre uniquement",
+        "Tous les mois"
+      ],
+      "c": 3,
+      "ex": ""
+    },
+    {
+      "q": "Un train électrique roule vers l'ouest. Vers où part sa fumée ?",
+      "a": [
+        "Nord",
+        "Est",
+        "Ouest",
+        "Il n'y a pas de fumée"
+      ],
+      "c": 3,
+      "ex": ""
+    },
+    {
+      "q": "Je peux courir sans jambes et avoir un lit sans dormir.",
+      "a": [
+        "Une rivière",
+        "Un chien",
+        "Une voiture",
+        "Une montagne"
+      ],
+      "c": 0,
+      "ex": ""
+    },
+    {
+      "q": "Je réponds quand tu parles, mais je n'ai pas de bouche.",
+      "a": [
+        "Une ombre",
+        "Un écho",
+        "Un nuage",
+        "Un livre"
+      ],
+      "c": 1,
+      "ex": ""
+    },
+    {
+      "q": "Je commence la nuit et termine le matin. Quelle lettre suis-je ?",
+      "a": [
+        "N",
+        "T",
+        "M",
+        "I"
+      ],
+      "c": 0,
+      "ex": "La lettre N commence « nuit » et termine « matin »."
+    }
+  ]
 }

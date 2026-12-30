@@ -1,18 +1,354 @@
 [
-{"q":"Quel animal est représenté sur le logo de la marque automobile Peugeot ?","a":["Un cheval","Un lion","Un taureau","Un aigle"],"c":1,"ex":"Le lion symbolise la marque depuis le XIXe siècle."},
-{"q":"Combien de faces possède un dé classique ?","a":["4","6","8","12"],"c":1,"ex":"Un dé classique possède six faces."},
-{"q":"Quelle planète est surnommée la planète rouge ?","a":["Vénus","Jupiter","Mars","Mercure"],"c":2,"ex":"Les oxydes de fer donnent cette couleur à Mars."},
-{"q":"Quelle ville accueille la tour de Pise ?","a":["Rome","Florence","Venise","Pise"],"c":3,"ex":"Elle est située dans la ville italienne de Pise."},
-{"q":"Quel instrument possède généralement 88 touches ?","a":["Un piano","Une guitare","Une flûte","Un violon"],"c":0,"ex":"Un piano moderne possède habituellement 88 touches."},
-{"q":"Dans quel pays trouve-t-on la ville de Bruges ?","a":["Pays-Bas","Belgique","Suisse","Allemagne"],"c":1,"ex":"Bruges est une ville belge."},
-{"q":"Combien de joueurs une équipe de football aligne-t-elle au début d'un match classique ?","a":["7","9","11","15"],"c":2,"ex":"Onze joueurs, gardien inclus."},
-{"q":"Quel fruit est utilisé pour fabriquer le cidre classique ?","a":["Raisin","Pomme","Pêche","Prune"],"c":1,"ex":"Le cidre classique est obtenu par fermentation du jus de pomme."},
-{"q":"Quel est le plus grand océan de la Terre ?","a":["Atlantique","Indien","Arctique","Pacifique"],"c":3,"ex":"Le Pacifique est le plus vaste des océans."},
-{"q":"Quel écrivain a créé le personnage d'Arsène Lupin ?","a":["Jules Verne","Maurice Leblanc","Victor Hugo","Alexandre Dumas"],"c":1,"ex":"Maurice Leblanc est le créateur du gentleman cambrioleur."},
-{"q":"Quelle est la capitale du Portugal ?","a":["Porto","Madrid","Lisbonne","Séville"],"c":2,"ex":"Lisbonne est la capitale du Portugal."},
-{"q":"Quel insecte produit du miel ?","a":["La fourmi","La libellule","Le papillon","L'abeille"],"c":3,"ex":"Les abeilles domestiques produisent du miel."},
-{"q":"Dans quel sport utilise-t-on un volant ?","a":["Tennis","Badminton","Squash","Basket-ball"],"c":1,"ex":"Le badminton se joue avec un volant."},
-{"q":"Quelle couleur obtient-on en mélangeant de la peinture bleue et jaune ?","a":["Violet","Orange","Vert","Rouge"],"c":2,"ex":"Le mélange donne généralement du vert."},
-{"q":"Quel personnage de conte perd une chaussure au bal ?","a":["Cendrillon","Blanche-Neige","Raiponce","Belle"],"c":0,"ex":"Cendrillon quitte le bal en perdant sa chaussure."},
-{"q":"Combien de minutes dure une heure et demie ?","a":["60","75","90","120"],"c":2,"ex":"60 + 30 = 90 minutes."}
+  {
+    "q": "Quel animal est représenté sur le logo de la marque automobile Peugeot ?",
+    "a": [
+      "Un cheval",
+      "Un lion",
+      "Un taureau",
+      "Un aigle"
+    ],
+    "c": 1,
+    "ex": "Le lion symbolise la marque depuis le XIXe siècle."
+  },
+  {
+    "q": "Combien de faces possède un dé classique ?",
+    "a": [
+      "4",
+      "6",
+      "8",
+      "12"
+    ],
+    "c": 1,
+    "ex": "Un dé classique possède six faces."
+  },
+  {
+    "q": "Quelle planète est surnommée la planète rouge ?",
+    "a": [
+      "Vénus",
+      "Jupiter",
+      "Mars",
+      "Mercure"
+    ],
+    "c": 2,
+    "ex": "Les oxydes de fer donnent cette couleur à Mars."
+  },
+  {
+    "q": "Quelle ville accueille la tour de Pise ?",
+    "a": [
+      "Rome",
+      "Florence",
+      "Venise",
+      "Pise"
+    ],
+    "c": 3,
+    "ex": "Elle est située dans la ville italienne de Pise."
+  },
+  {
+    "q": "Quel instrument possède généralement 88 touches ?",
+    "a": [
+      "Un piano",
+      "Une guitare",
+      "Une flûte",
+      "Un violon"
+    ],
+    "c": 0,
+    "ex": "Un piano moderne possède habituellement 88 touches."
+  },
+  {
+    "q": "Dans quel pays trouve-t-on la ville de Bruges ?",
+    "a": [
+      "Pays-Bas",
+      "Belgique",
+      "Suisse",
+      "Allemagne"
+    ],
+    "c": 1,
+    "ex": "Bruges est une ville belge."
+  },
+  {
+    "q": "Combien de joueurs une équipe de football aligne-t-elle au début d'un match classique ?",
+    "a": [
+      "7",
+      "9",
+      "11",
+      "15"
+    ],
+    "c": 2,
+    "ex": "Onze joueurs, gardien inclus."
+  },
+  {
+    "q": "Quel fruit est utilisé pour fabriquer le cidre classique ?",
+    "a": [
+      "Raisin",
+      "Pomme",
+      "Pêche",
+      "Prune"
+    ],
+    "c": 1,
+    "ex": "Le cidre classique est obtenu par fermentation du jus de pomme."
+  },
+  {
+    "q": "Quel est le plus grand océan de la Terre ?",
+    "a": [
+      "Atlantique",
+      "Indien",
+      "Arctique",
+      "Pacifique"
+    ],
+    "c": 3,
+    "ex": "Le Pacifique est le plus vaste des océans."
+  },
+  {
+    "q": "Quel écrivain a créé le personnage d'Arsène Lupin ?",
+    "a": [
+      "Jules Verne",
+      "Maurice Leblanc",
+      "Victor Hugo",
+      "Alexandre Dumas"
+    ],
+    "c": 1,
+    "ex": "Maurice Leblanc est le créateur du gentleman cambrioleur."
+  },
+  {
+    "q": "Quelle est la capitale du Portugal ?",
+    "a": [
+      "Porto",
+      "Madrid",
+      "Lisbonne",
+      "Séville"
+    ],
+    "c": 2,
+    "ex": "Lisbonne est la capitale du Portugal."
+  },
+  {
+    "q": "Quel insecte produit du miel ?",
+    "a": [
+      "La fourmi",
+      "La libellule",
+      "Le papillon",
+      "L'abeille"
+    ],
+    "c": 3,
+    "ex": "Les abeilles domestiques produisent du miel."
+  },
+  {
+    "q": "Dans quel sport utilise-t-on un volant ?",
+    "a": [
+      "Tennis",
+      "Badminton",
+      "Squash",
+      "Basket-ball"
+    ],
+    "c": 1,
+    "ex": "Le badminton se joue avec un volant."
+  },
+  {
+    "q": "Quelle couleur obtient-on en mélangeant de la peinture bleue et jaune ?",
+    "a": [
+      "Violet",
+      "Orange",
+      "Vert",
+      "Rouge"
+    ],
+    "c": 2,
+    "ex": "Le mélange donne généralement du vert."
+  },
+  {
+    "q": "Quel personnage de conte perd une chaussure au bal ?",
+    "a": [
+      "Cendrillon",
+      "Blanche-Neige",
+      "Raiponce",
+      "Belle"
+    ],
+    "c": 0,
+    "ex": "Cendrillon quitte le bal en perdant sa chaussure."
+  },
+  {
+    "q": "Combien de minutes dure une heure et demie ?",
+    "a": [
+      "60",
+      "75",
+      "90",
+      "120"
+    ],
+    "c": 2,
+    "ex": "60 + 30 = 90 minutes."
+  },
+  {
+    "q": "Quel est le plus grand mammifère vivant ?",
+    "a": [
+      "Éléphant d'Afrique",
+      "Baleine bleue",
+      "Girafe",
+      "Orque"
+    ],
+    "c": 1,
+    "ex": "La baleine bleue est le plus grand animal vivant."
+  },
+  {
+    "q": "Dans quel pays se situe le Machu Picchu ?",
+    "a": [
+      "Chili",
+      "Mexique",
+      "Pérou",
+      "Brésil"
+    ],
+    "c": 2,
+    "ex": ""
+  },
+  {
+    "q": "Combien de côtés possède un hexagone ?",
+    "a": [
+      "5",
+      "6",
+      "7",
+      "8"
+    ],
+    "c": 1,
+    "ex": ""
+  },
+  {
+    "q": "Quel gaz les plantes absorbent-elles notamment pour la photosynthèse ?",
+    "a": [
+      "Hélium",
+      "Dioxyde de carbone",
+      "Azote",
+      "Hydrogène"
+    ],
+    "c": 1,
+    "ex": ""
+  },
+  {
+    "q": "Quel est le symbole chimique de l'eau ?",
+    "a": [
+      "CO₂",
+      "O₂",
+      "NaCl",
+      "H₂O"
+    ],
+    "c": 3,
+    "ex": ""
+  },
+  {
+    "q": "Quel sport se pratique sur un tatami ?",
+    "a": [
+      "Golf",
+      "Judo",
+      "Voile",
+      "Curling"
+    ],
+    "c": 1,
+    "ex": ""
+  },
+  {
+    "q": "Quelle capitale est traversée par la Tamise ?",
+    "a": [
+      "Londres",
+      "Paris",
+      "Vienne",
+      "Rome"
+    ],
+    "c": 0,
+    "ex": ""
+  },
+  {
+    "q": "Quelle matière première sert à produire le chocolat ?",
+    "a": [
+      "Le café",
+      "Le cacao",
+      "Le thé",
+      "Le blé"
+    ],
+    "c": 1,
+    "ex": ""
+  },
+  {
+    "q": "Quel animal est un amphibien ?",
+    "a": [
+      "Tortue",
+      "Grenouille",
+      "Dauphin",
+      "Pigeon"
+    ],
+    "c": 1,
+    "ex": ""
+  },
+  {
+    "q": "Quel continent abrite le Sahara ?",
+    "a": [
+      "Asie",
+      "Europe",
+      "Afrique",
+      "Océanie"
+    ],
+    "c": 2,
+    "ex": ""
+  },
+  {
+    "q": "Quelle est la première saison de l'année civile en France métropolitaine ?",
+    "a": [
+      "Printemps",
+      "Été",
+      "Automne",
+      "Hiver"
+    ],
+    "c": 3,
+    "ex": ""
+  },
+  {
+    "q": "Quel instrument possède des cordes frottées par un archet ?",
+    "a": [
+      "Trompette",
+      "Violon",
+      "Tambour",
+      "Harmonica"
+    ],
+    "c": 1,
+    "ex": ""
+  },
+  {
+    "q": "Quelle forme a un ballon de rugby classique ?",
+    "a": [
+      "Sphérique",
+      "Ovale",
+      "Cubique",
+      "Plate"
+    ],
+    "c": 1,
+    "ex": ""
+  },
+  {
+    "q": "Combien de lettres comporte l'alphabet français standard ?",
+    "a": [
+      "24",
+      "25",
+      "26",
+      "27"
+    ],
+    "c": 2,
+    "ex": ""
+  },
+  {
+    "q": "Quelle est la monnaie officielle du Japon ?",
+    "a": [
+      "Yen",
+      "Won",
+      "Dollar",
+      "Roupie"
+    ],
+    "c": 0,
+    "ex": ""
+  },
+  {
+    "q": "Quel animal a une trompe ?",
+    "a": [
+      "Rhinocéros",
+      "Éléphant",
+      "Hippopotame",
+      "Zèbre"
+    ],
+    "c": 1,
+    "ex": ""
+  }
 ]

@@ -52,7 +52,18 @@ for(const [type,card] of [['truefalse',{q:'Test privé',c:0}],['mime',{word:'Dan
 }
 assert.equal((await req('/api/health')).database,'ok');
 console.log('OK : cartes personnalisées des quatre modes, validation, droits, confidentialité et lecture DB de santé.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.4.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.4.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+
+const estimateCard={q:'Nombre secret de test ?',c:12.5,unit:'m',ex:'Résultat'};
+await act(B,'start',{game:'estimate',source:'custom',custom:[{...estimateCard,c:'12.5'}]},400);
+s=await act(B,'start',{game:'estimate',source:'custom',custom:[estimateCard]});assert.equal(s.game.correct,null);assert.equal(s.game.unit,'m');assert.deepEqual(s.game.winners,[]);
+const before=Object.fromEntries(s.players.map(p=>[p.id,p.score]));
+await act(A,'answer',{answer:12},200);await act(B,'answer',{answer:13},200);await act(C,'answer',{answer:20},200);assert.equal((await state(C)).game.correct,null);
+s=await act(B,'reveal');assert.equal(s.game.correct,12.5);assert.deepEqual(new Set(s.game.winners),new Set([a.state.me,b.state.me]));assert.equal(s.players.find(p=>p.id===a.state.me).score,before[a.state.me]+100);assert.equal(s.players.find(p=>p.id===c.state.me).score,before[c.state.me]);await act(B,'reveal',{},409);await act(B,'lobby');
+s=await act(B,'start',{game:'estimate',source:'custom',custom:[estimateCard]});s=await act(B,'reveal');assert.deepEqual(s.game.winners,[]);await act(B,'lobby');
+s=await act(B,'start',{game:'riddle',source:'custom',custom:[customQuiz]});assert.equal(s.game.choices.length,4);assert.equal(s.game.correct,null);await act(B,'reveal');await act(B,'lobby');
+s=await act(B,'start',{game:'quiz',source:'mixed',custom:[customQuiz]});assert.equal(s.game.total,5);const mixed=[];for(let i=0;i<5;i++){mixed.push((await state(B)).game.question);await act(B,'reveal');await act(B,'next')}assert.equal(mixed.filter(q=>q===customQuiz.q).length,1);assert.equal(new Set(mixed).size,5);await act(B,'lobby');
+console.log('OK : estimations décimales, égalités, manche sans réponse, scores uniques, devinettes, mélange des cartes sans répétition dans une partie.');
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.5.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.5.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.
