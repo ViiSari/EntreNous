@@ -9,7 +9,8 @@ on:
   push:
     branches: [main]
     paths:
-      - android/production-origin.txt
+      - android/**
+      - .github/workflows/android-debug.yml
 permissions:
   contents: read
 jobs:
@@ -39,6 +40,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Assemble debug APK
