@@ -1,5 +1,5 @@
 const SOCIAL_NAMES={who:'Qui de nous ?',sync:'Même longueur d’onde',prefer:'Tu préfères ?',known:'Me connais-tu vraiment ?',intruder:'L’Intrus',truth:'Vérité ou mensonge',alibi:'Alibi',story:'Histoire collective',improv:'Improvisation',invention:'Invention probable',caption:'Meilleure légende',telephone:'Téléphone dessiné',draw:'Dessin mystère',rule:'Devine la règle'};
-const SOCIAL_MIN={intruder:3,alibi:3,improv:2,telephone:3};
+const SOCIAL_MIN={rule:3,intruder:3,alibi:3,improv:2,telephone:3};
 const isSocial=type=>Object.hasOwn(SOCIAL_NAMES,type);
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const socialPoints=(r,id,n=100)=>{const p=r.players.find(x=>x.id===id);if(p)grant(r,p,n)};
@@ -7,6 +7,7 @@ function drawData(v){if(!Array.isArray(v)||v.length>48)throw fail(400,'Dessin tr
 function socialStage(r,stage,eligible,t,seconds){const g=r.game,s=g.social;s.stage=stage;s.step++;s.eligible=eligible;s.entries={};g.deadline=(r.settings.timer||partyState(r).auto)?t+Math.max(seconds||0,r.settings.timer||45)*1000:null;}
 function socialOpen(r,t){const g=r.game,q=current(r),ids=g.eligible.slice();const rotation=g.rotation.filter(x=>ids.includes(x));const act=rotation[g.index%rotation.length]||ids[0];g.actor=act;const s=g.social={stage:'',step:0,eligible:[],entries:{},ids,actor:act,pair:[],result:null,drawing:[],history:[],options:[],clues:[],captions:[],chains:[]};
  const others=ids.filter(x=>x!==act);
+ if(g.type==='rule'&&g.ruleFormat===2)return openRule(r,t);
  switch(g.type){
  case 'who':s.options=ids.map(id=>({id,label:r.players.find(p=>p.id===id).name}));socialStage(r,'choose',ids,t);break;
  case 'prefer':s.options=q.a.map((label,i)=>({id:String(i),label}));socialStage(r,'choose',ids,t);break;
@@ -22,6 +23,42 @@ function socialOpen(r,t){const g=r.game,q=current(r),ids=g.eligible.slice();cons
  case 'draw':socialStage(r,'guess',others,t,60);break;
  case 'rule':socialStage(r,'ruleGuess',others,t,60);break;
  }}
+// Devine la règle is a spoken group game, independent of stored question cards.
+const RULE_TIMES=[30,60,90,120,180,300];
+function openRule(r,t){
+ const g=r.game,s=g.social,ids=s.ids,order=[...g.rotation.filter(id=>ids.includes(id)),...ids.filter(id=>!g.rotation.includes(id))];
+ if(order.length<3){s.ruleMode=true;s.table=[];s.investigators=[];s.duration=120;return finishSocial(r,t,{title:'Il faut au moins trois participants'});}
+ const n=Math.floor(order.length/2),offset=(g.index*n)%order.length;
+ s.ruleMode=true;s.investigators=Array.from({length:n},(_,i)=>order[(offset+i)%order.length]);s.table=order.filter(id=>!s.investigators.includes(id));
+ s.duration=g.ruleDuration||120;s.ruleText=null;s.stage='ruleSetup';s.step=1;s.eligible=s.table.slice();s.entries={};g.actor=null;g.deadline=null;
+}
+function finishRule(r,t,found,cancelled=false){const g=r.game,s=g.social;
+ if(!cancelled)for(const id of (found?s.investigators:s.table))socialPoints(r,id,100);
+ finishSocial(r,t,{title:cancelled?'Manche annulée':found?'Les enquêteurs ont trouvé !':'Temps écoulé : la table gagne !',detail:cancelled?null:'La règle était : '+s.ruleText});
+}
+function ruleAction(r,p,b,t){const g=r.game,s=g.social,table=s.table.includes(p.id);
+ if(!['rule_set','rule_start','rule_found','rule_cancel','rule_edit'].includes(b.type))throw fail(400,'Utilise les commandes de Devine la règle.');
+ if(b.type==='rule_cancel'){leader(r,p);finishRule(r,t,false,true);return true;}
+ if(!table)throw fail(403,'Seuls les joueurs autour de la table peuvent faire cela.');
+ if(b.type==='rule_set'){
+  if(s.stage!=='ruleSetup')throw fail(409,'La règle a déjà été choisie.');
+  const v=b.value;if(!v||typeof v.text!=='string'||!v.text.trim()||v.text.length>500||!RULE_TIMES.includes(v.duration))throw fail(400,'Choisis une règle et une durée valides.');
+  s.ruleText=clean(v.text,500);s.duration=v.duration;g.ruleDuration=v.duration;
+  s.stage='ruleReturn';s.step++;s.eligible=s.table.slice();g.deadline=null;return true;
+ }
+ if(b.type==='rule_edit'){if(s.stage!=='ruleReturn')throw fail(409,'La recherche a déjà commencé.');s.stage='ruleSetup';s.step++;return true;}
+ if(b.type==='rule_start'){if(s.stage!=='ruleReturn'||!s.ruleText)throw fail(409,'Choisis d’abord une règle.');s.stage='rulePlay';s.step++;g.deadline=t+s.duration*1000;return true;}
+ if(b.type==='rule_found'){if(s.stage!=='rulePlay')throw fail(409,'La recherche n’a pas commencé.');if(t>=g.deadline)throw fail(409,'Temps écoulé.');finishRule(r,t,true);return true;}
+ throw fail(400,'Action inconnue.');
+}
+function ruleView(r,p,t){const g=r.game,s=g.social,tv=p.id==='tv',reveal=r.phase!=='question',table=!tv&&s.table.includes(p.id),investigator=!tv&&s.investigators.includes(p.id),role=table?'table':investigator?'investigator':'spectator';
+ let title='',hint='';
+ if(reveal){title='Devine la règle';}
+ else if(s.stage==='ruleSetup'){title=tv?'Préparation de la règle':table?'Reste autour de la table':investigator?'Éloigne-toi de la table':'Préparation de la règle';hint=table?'Mettez-vous d’accord à voix basse sur une règle. Saisissez-la ensemble sur un seul téléphone.':investigator?'Ne regarde pas les autres écrans. Attends le signal pour revenir.':'Les enquêteurs s’éloignent pendant que la table choisit sa règle.';}
+ else if(s.stage==='ruleReturn'){title=table?'Faites revenir les enquêteurs':investigator?'Tu peux revenir à la table !':'Les enquêteurs peuvent revenir';hint=table?'Lance le chronomètre quand tout le monde est de retour.':investigator?'Le chrono va bientôt démarrer.':'Le chronomètre démarre au signal de la table.';}
+ else {title=tv?'Trouvez la règle !':table?'Respecte la règle secrète':investigator?'À toi de trouver la règle !':'Trouvez la règle !';hint=table?'Réponds aux questions en respectant la règle. Valide dès que les enquêteurs l’ont trouvée.':investigator?'Pose des questions, observe les réactions et propose la règle à voix haute.':'Posez des questions et observez les réactions de la table.';}
+ return {ruleGame:true,stage:s.stage,step:s.step,title,hint,secret:!reveal&&table?s.ruleText:null,previous:null,options:[],clues:[],drawing:null,result:reveal?s.result:null,canSubmit:!reveal&&table,submitted:false,actor:false,received:0,expected:0,role,table:s.table.map(id=>person(r,id)),investigators:s.investigators.map(id=>person(r,id)),duration:s.duration,durations:table&&!reveal&&s.stage==='ruleSetup'?RULE_TIMES:[]};
+}
 const person=(r,id)=>r.players.find(p=>p.id===id)?.name||'Ancien joueur';
 function tally(s){return s.options.map(o=>({label:o.label,count:Object.values(s.entries).filter(v=>v===o.id).length}));}
 function choicesFrom(s,entries){s.options=shuffle(Object.entries(entries).map(([id,label])=>({id:random().slice(0,12),label,author:id}))); }
@@ -42,7 +79,7 @@ function advanceSocial(r,t){const g=r.game,s=g.social,q=current(r),e=s.entries,o
  case 'rule':if(s.stage==='ruleGuess'){choicesFrom(s,e);if(!s.options.length)return finishSocial(r,t,{title:'La règle était : '+q.rule});return socialStage(r,'ruleJudge',[s.actor],t)}{const selected=e[s.actor];const winner=s.options.find(x=>x.id===selected)?.author;if(winner)socialPoints(r,winner);return finishSocial(r,t,{title:'La règle était : '+q.rule,detail:winner?person(r,winner)+' · Bonne réponse !':'Personne n’a trouvé.',lines:s.options.map(x=>x.label)});}
  }}
 function socialComplete(r,t){const s=r.game.social;return s.eligible.every(id=>Object.hasOwn(s.entries,id)||!r.players.some(p=>p.id===id&&online(p,t)))}
-function socialAction(r,p,b,t){const g=r.game,s=g?.social;if(!s||!isSocial(g.type))return false;if(!['social_submit','social_advance','social_draw'].includes(b.type))return false;roundGuard(r,b);if(r.phase!=='question'||b.step!==s.step)throw fail(409,'Étape terminée.');if(b.type==='social_advance'){leader(r,p);advanceSocial(r,t);return true}
+function socialAction(r,p,b,t){const g=r.game,s=g?.social;if(!s||!isSocial(g.type))return false;const ruleControl=g.type==='rule'&&s.ruleMode;if(!['social_submit','social_advance','social_draw','rule_set','rule_start','rule_found','rule_cancel','rule_edit'].includes(b.type))return false;roundGuard(r,b);if(r.phase!=='question'||b.step!==s.step)throw fail(409,'Étape terminée.');if(ruleControl)return ruleAction(r,p,b,t);if(b.type.startsWith('rule_'))throw fail(400,'Action indisponible.');if(b.type==='social_advance'){leader(r,p);advanceSocial(r,t);return true}
  if(g.deadline&&t>=g.deadline)throw fail(409,'Temps écoulé.');
  if(b.type==='social_draw'){if(g.type!=='draw'||s.actor!==p.id)throw fail(403,'Seul le dessinateur peut dessiner.');s.drawing=drawData(b.value);return true}
  if(!s.eligible.includes(p.id))throw fail(403,'Ce n’est pas ton tour.');
@@ -60,7 +97,7 @@ function socialAction(r,p,b,t){const g=r.game,s=g?.social;if(!s||!isSocial(g.typ
  if(s.stage==='guess'){if(norm(v)===norm(current(r).word)){advanceSocial(r,t);}return true}
  if(socialComplete(r,t))advanceSocial(r,t);return true;
 }
-function socialView(r,p,t){const g=r.game,s=g.social,q=current(r),tv=p.id==='tv',reveal=r.phase!=='question',can=!tv&&s.eligible.includes(p.id),actor=s.actor===p.id;let title=q.q||q.text||SOCIAL_NAMES[g.type],hint='',secret=null,previous=null,options=[],drawing=null,clues=[];
+function socialView(r,p,t){const g=r.game,s=g.social;if(g.type==='rule'&&s.ruleMode)return ruleView(r,p,t);const q=current(r),tv=p.id==='tv',reveal=r.phase!=='question',can=!tv&&s.eligible.includes(p.id),actor=s.actor===p.id;let title=q.q||q.text||SOCIAL_NAMES[g.type],hint='',secret=null,previous=null,options=[],drawing=null,clues=[];
  switch(g.type){
  case 'who':case 'prefer':case 'known':options=s.options; if(g.type==='known'){title='Que choisirait '+person(r,s.actor)+' ? '+q.q;hint=s.stage==='secret'?'Le joueur désigné répond secrètement.':'Devine son choix.';}break;
  case 'sync':hint='Écris la réponse qui sera la plus populaire.';break;

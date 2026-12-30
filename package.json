@@ -1,1 +1,1 @@
-{"name":"entre-nous","version":"0.9.0","private":true,"type":"module","scripts":{"build":"node scripts/build.mjs","test":"npm run build && node scripts/test.mjs","configure":"node scripts/configure.mjs"}}
+{"name":"entre-nous","version":"0.9.1","private":true,"type":"module","scripts":{"build":"node scripts/build.mjs","test":"npm run build && node scripts/test.mjs","configure":"node scripts/configure.mjs"}}

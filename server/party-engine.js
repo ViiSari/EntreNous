@@ -28,7 +28,7 @@ function partyView(r,player,t){const p=partyState(r),e=p.event,m=p.missions[play
  const revealed=Object.entries(p.missions).filter(([id,m])=>m.status==='done'&&(p.revealedMissions||[]).includes(id)).map(([id,m])=>({name:r.players.find(x=>x.id===id)?.name||'Ancien joueur',text:m.text}));return {auto:p.auto,fil:p.fil,interval:p.interval,due:p.due,stageAt:p.stageAt,event,mission:m?{id:m.id,text:m.text,status:m.status}:null,completed:Object.values(p.missions).filter(x=>x.status==='done').length,revealed,assigned:Object.keys(p.missions).length,queue:player.id===r.lead?p.queue:[]}}
 async function partyAction(r,p,b,t,env){const s=partyState(r),e=s.event;
  switch(b.type){
- case 'party_auto':leader(r,p);s.auto=b.value===true;s.stageAt=s.auto?t+8000:null;if(s.auto&&r.phase==='reveal'&&!r.game.revealedAt)r.game.revealedAt=t;if(s.auto&&r.phase==='question'&&!r.game.deadline)r.game.deadline=t+(r.settings.timer||45)*1000;return true;
+ case 'party_auto':leader(r,p);s.auto=b.value===true;s.stageAt=s.auto?t+8000:null;if(s.auto&&r.phase==='reveal'&&!r.game.revealedAt)r.game.revealedAt=t;if(s.auto&&r.phase==='question'&&!r.game.deadline&&!r.game.social?.ruleMode)r.game.deadline=t+(r.settings.timer||45)*1000;return true;
  case 'party_fil':leader(r,p);s.fil=b.value===true;if(s.fil){s.due=t+s.interval*60000;await assignMissions(r,env,t)}else s.due=null;return true;
  case 'party_interval':leader(r,p);if(![3,5,10].includes(b.value))throw fail(400,'Intervalle invalide.');s.interval=b.value;if(s.fil)s.due=t+s.interval*60000;return true;
  case 'mission_assign':leader(r,p);await assignMissions(r,env,t);return true;
@@ -46,7 +46,7 @@ async function partyTick(r,env,t){const p=partyState(r);let changed=false;const 
  if(p.event?.phase==='result'&&p.event.type!=='ranking'&&(p.auto||p.fil)&&t>=p.event.resultUntil){p.event=null;p.stageAt=t+5000;if(r.phase==='reveal'&&r.game)r.game.revealedAt=t;changed=true;}
  if(p.event)return changed;if(await flushQueue(r,env,t))return true;
  if(p.fil&&p.due&&t>=p.due&&r.phase!=='question'){try{await startPartyEvent(r,env,p.counter%2===0?'vote':'challenge',t);p.counter++;await assignMissions(r,env,t);return true}catch(e){if(!e.status||e.status>=500)throw e;p.due=t+p.interval*60000;changed=true;}}
- if(r.phase==='question'&&r.game?.social){const sg=r.game;if((sg.deadline&&t>=sg.deadline)||(p.auto&&socialComplete(r,t)&&sg.social.stage!=='guess')){advanceSocial(r,t);await flushQueue(r,env,t);return true;}return changed;}
+ if(r.phase==='question'&&r.game?.social){const sg=r.game;if(sg.social.ruleMode){if(sg.social.stage==='rulePlay'&&sg.deadline&&t>=sg.deadline){finishRule(r,t,false);await flushQueue(r,env,t);return true;}return changed;}if((sg.deadline&&t>=sg.deadline)||(p.auto&&socialComplete(r,t)&&sg.social.stage!=='guess')){advanceSocial(r,t);await flushQueue(r,env,t);return true;}return changed;}
  if(!p.auto)return changed;
  const g=r.game;
  if(r.phase==='question'&&g){if(!g.deadline){g.deadline=t+(r.settings.timer||45)*1000;changed=true;}if(isActing(g.type)){if(t>=g.deadline){g.outcome='pass';g.revealedAt=t;r.phase='reveal';changed=true;}}else if(t>=g.deadline||g.eligible.every(id=>Object.hasOwn(g.answers,id)||!r.players.some(x=>x.id===id&&online(x,t)))){scoreRound(r,t);changed=true;}}

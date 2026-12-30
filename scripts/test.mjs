@@ -108,6 +108,7 @@ const tokens=[A,B,C];s=await act(B,'tv_enable');const tv2=(await req('/api/tv/pa
 const getTV=()=>req('/api/tv/state',undefined,tv2);
 const submitSocial=async (token,value)=>{const v=await state(token);return act(token,'social_submit',{step:v.game.social.step,value})};
 for(const mode of Object.keys(JSON.parse(readFileSync(new URL('../social.json',import.meta.url))))){
+ if(mode==='rule')continue;
  s=await act(B,'start',{game:mode});assert.ok(s.game.social,mode);assert.equal(s.game.type,mode);
  let n=0;
  while((await state(B)).phase==='question'){
@@ -131,9 +132,41 @@ for(const mode of Object.keys(JSON.parse(readFileSync(new URL('../social.json',i
  if(mode==='telephone'){assert.equal(s.game.social.result.chains.length,3);assert.ok(s.game.social.result.chains.every(x=>x.length===4));}
  await act(B,'lobby');
 }
+// New physical Devine la règle: no card dependency, no deadline until all return, private group permissions.
+const formerRuleBank=stored.rule;stored.rule=[];s=await act(B,'start',{game:'rule'});
+const roleStates=()=>Promise.all(tokens.map(state));
+const ruleCall=async(token,type,value,status=200)=>{const v=await state(token);return act(token,type,{step:v.game.social.step,value},status)};
+let roles=await roleStates(),tableTokens=tokens.filter((_,i)=>roles[i].game.social.role==='table'),investigatorTokens=tokens.filter((_,i)=>roles[i].game.social.role==='investigator');
+assert.equal(tableTokens.length,2);assert.equal(investigatorTokens.length,1);assert.equal(s.game.deadline,null);
+const freeRule='Répondre uniquement avec des rimes inventées Z9SECRET';
+await ruleCall(investigatorTokens[0],'rule_set',{text:freeRule,duration:90},403);
+await ruleCall(tableTokens[0],'rule_set',{text:freeRule,duration:13},400);
+await act(B,'party_auto',{value:true});
+for(let i=0;i<4;i++){timeOffset+=20000;await roleStates();}
+assert.equal((await state(B)).game.social.stage,'ruleSetup');assert.equal((await state(B)).game.deadline,null);
+await ruleCall(tableTokens[0],'rule_set',{text:freeRule,duration:90});
+for(const t of tableTokens)assert.equal((await state(t)).game.social.secret,freeRule);
+for(const t of investigatorTokens)assert.ok(!JSON.stringify(await state(t)).includes('Z9SECRET'));
+assert.ok(!JSON.stringify(await getTV()).includes('Z9SECRET'));assert.equal((await getTV()).game.deadline,null);
+await ruleCall(investigatorTokens[0],'rule_start',undefined,403);
+await ruleCall(tableTokens[0],'rule_edit');assert.equal((await state(tableTokens[1])).game.social.secret,freeRule);
+await ruleCall(tableTokens[1],'rule_set',{text:freeRule,duration:90});
+await ruleCall(tableTokens[0],'rule_start');const begun=await state(B);assert.equal(begun.game.social.stage,'rulePlay');assert.ok(begun.game.deadline-Date.now()>89000);
+assert.ok(!JSON.stringify(await getTV()).includes('Z9SECRET'));await ruleCall(investigatorTokens[0],'rule_found',undefined,403);
+const beforeWin=(await state(B)).players.map(x=>({id:x.id,score:x.score}));await ruleCall(tableTokens[1],'rule_found');
+assert.equal((await state(B)).phase,'reveal');assert.ok((await getTV()).game.social.result.detail.includes('Z9SECRET'));
+const afterWin=(await state(B)).players;assert.equal(afterWin.reduce((n,x)=>n+x.score,0)-beforeWin.reduce((n,x)=>n+x.score,0),100);
+await act(B,'party_auto',{value:false});await act(B,'next');roles=await roleStates();
+const newInvestigator=tokens.filter((_,i)=>roles[i].game.social.role==='investigator');assert.notEqual(newInvestigator[0],investigatorTokens[0]);tableTokens=tokens.filter((_,i)=>roles[i].game.social.role==='table');
+await ruleCall(tableTokens[0],'rule_set',{text:'Faire une grimace',duration:30});assert.ok(!JSON.stringify(await state(newInvestigator[0])).includes('Faire une grimace'));await ruleCall(tableTokens[0],'rule_start');
+const beforeTimeout=(await state(B)).players.reduce((n,x)=>n+x.score,0);
+timeOffset+=31000;s=await state(B);assert.equal(s.phase,'reveal');assert.match(s.game.social.result.title,/Temps écoulé/);assert.equal(s.players.reduce((n,x)=>n+x.score,0)-beforeTimeout,200);
+await act(B,'next');roles=await roleStates();assert.equal(new Set([investigatorTokens[0],newInvestigator[0],tokens.find((_,i)=>roles[i].game.social.role==='investigator')]).size,3);
+const thirdInvestigator=tokens.find((_,i)=>roles[i].game.social.role==='investigator'),thirdTable=tokens.find((_,i)=>roles[i].game.social.role==='table');await ruleCall(thirdTable,'rule_set',{text:'Secret tiers Z9PRIVATE',duration:60});assert.ok(!JSON.stringify(await state(thirdInvestigator)).includes('Z9PRIVATE'));if(thirdInvestigator===B)assert.equal((await state(B)).game.social.secret,null);await ruleCall(B,'rule_cancel');assert.equal((await state(B)).game.social.result.title,'Manche annulée');await act(B,'lobby');stored.rule=formerRuleBank;
+console.log('OK : Devine la règle physique, groupes tournants, règle libre, secret même animateur/TV, délai choisi, départ manuel et expiration.');
 await act(B,'tv_disable');
 console.log('OK : 14 nouveaux jeux, tous les cycles, dessins, rôle privé, résultats TV et autorisations.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.1');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.1'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.
