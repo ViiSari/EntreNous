@@ -1,5 +1,5 @@
-const CACHE='entre-nous-shell-0.3.4';
-const SHELL=['/','/style.css','/app.js','/config.js','/icon.svg','/icon-192.png','/icon-512.png','/manifest.webmanifest'];
+const CACHE='entre-nous-shell-0.4.0';
+const SHELL=['/','/style.css','/app.js','/card-validation.js','/library.js','/config.js','/icon.svg','/icon-192.png','/icon-512.png','/manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('entre-nous-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{const req=event.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==self.location.origin||u.pathname.startsWith('/api/'))return;if(req.mode==='navigate'){event.respondWith(fetch(req).catch(()=>caches.match('/')));return}if(!SHELL.includes(u.pathname))return;event.respondWith(fetch(req).then(res=>{if(res.ok){const copy=res.clone();event.waitUntil(caches.open(CACHE).then(c=>c.put(u.pathname,copy)))}return res}).catch(()=>caches.match(u.pathname)))});

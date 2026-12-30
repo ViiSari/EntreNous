@@ -1,0 +1,22 @@
+name: Supabase keep-alive
+on:
+  schedule:
+    - cron: '17 */8 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/keep-alive.yml'
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check database through Entre Nous API
+        run: |
+          curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors --max-time 20 \
+            'https://ddwfyrbtvxywdhthmogz.supabase.co/functions/v1/entre-nous/api/health' \
+            | tee /tmp/health.json
+          jq -e '.ok == true and .database == "ok"' /tmp/health.json

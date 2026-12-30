@@ -73,3 +73,8 @@ Il peut aussi être lancé manuellement depuis Actions → Build Android APK,
 avec l'origine HTTPS exacte du site de production. L'artefact APK est
 téléchargeable après un build réussi. Pour une release durable, il faudra
 une signature de production ; ne jamais publier une clé privée de signature.
+
+## v0.4.0 — Mes questions
+Depuis l'accueil ou le salon, ouvrir **Mes questions**, choisir un mode, puis ajouter une carte. Les cartes sont stockées sur le téléphone (100 par mode), modifiables et supprimables. Exporter le JSON pour le sauvegarder ou le partager ; importer fusionne les cartes sans doublons. Lors du lancement d'un jeu, choisir cartes Entre Nous, mélange (jusqu'à la moitié de cartes personnelles), ou mes cartes uniquement. Seul le présentateur choisit le paquet et seules les cartes tirées sont stockées dans le salon temporaire ; les réponses restent cachées jusqu'à la révélation (l'auteur d'une carte connaît évidemment sa réponse). Une partie avec moins de cartes que de manches s'arrête après la dernière carte.
+
+Le workflow GitHub Actions **Supabase keep-alive** vérifie l'API et effectue une réelle lecture PostgreSQL toutes les huit heures. Il n'expose aucune donnée et n'utilise aucun secret dans le dépôt. La planification GitHub et la disponibilité de l'offre gratuite ne constituent pas une garantie de disponibilité permanente.

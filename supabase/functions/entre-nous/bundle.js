@@ -1256,6 +1256,22 @@ module.exports = QRCode;
 },
 };
 const QRCACHE={};function qrRequire(id){if(QRCACHE[id])return QRCACHE[id].exports;const m={exports:{}};QRCACHE[id]=m;QRMODULES[id](m,m.exports,qrRequire);return m.exports;}const QRCode=qrRequire("./index");
+// Shared card protocol for the editor and server. All values are rebuilt, never spread from input.
+const text=(s,n)=>{if(typeof s!=='string')throw Error('Texte invalide.');const v=s.trim();if(!v||v.length>n)throw Error('Texte vide ou trop long (maximum '+n+').');return v};
+const optional=(s,n)=>s==null||s===''?'':text(s,n);
+function validateCard(type,raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Carte invalide.');
+ if(type==='quiz'){
+  if(!Array.isArray(raw.a)||raw.a.length!==4||!Number.isInteger(raw.c)||raw.c<0||raw.c>3)throw Error('Quatre réponses et une bonne réponse sont nécessaires.');
+  const a=raw.a.map(x=>text(x,100));if(new Set(a.map(x=>x.toLocaleLowerCase('fr'))).size!==4)throw Error('Les quatre réponses doivent être différentes.');
+  return {q:text(raw.q,240),a,c:raw.c,ex:optional(raw.ex,300)};
+ }
+ if(type==='truefalse'){if(![0,1].includes(raw.c))throw Error('Choisis vrai ou faux.');return {q:text(raw.q,240),a:['Vrai','Faux'],c:raw.c,ex:optional(raw.ex,300)}}
+ if(type==='mime')return {word:text(raw.word,100)};
+ if(type==='taboo'){if(!Array.isArray(raw.ban)||raw.ban.length!==5)throw Error('Cinq mots interdits sont nécessaires.');const word=text(raw.word,100),ban=raw.ban.map(x=>text(x,60));if(new Set([word,...ban].map(x=>x.toLocaleLowerCase('fr'))).size!==6)throw Error('Le mot et les mots interdits doivent être différents.');return {word,ban}}
+ throw Error('Mode inconnu.');
+}
+
 const TTL=12*3600e3, ONLINE=48e3, HEARTBEAT=12e3;
 const TEAM_NAMES=['Équipe Lune','Équipe Soleil','Équipe Étoile','Équipe Comète'];
 const GAME_NAMES={quiz:'Quiz',truefalse:'Vrai ou faux',mime:'Mimes',taboo:'Mots interdits'};
@@ -1270,10 +1286,15 @@ const isActing=g=>g==='mime'||g==='taboo';
 const freshPlayer=(n,code,t)=>({id:random().slice(0,12),token:code+'.'+random(),name:n,seen:t,score:0,team:null});
 function repairLead(r,t){const p=r.players.find(p=>p.id===r.lead);if(p&&online(p,t))return false;const next=r.players.find(p=>online(p,t));if(next&&r.lead!==next.id){r.lead=next.id;return true}return false}
 function assignTeams(r,t){const count=r.settings.teams;if(!count){for(const p of r.players)p.team=null;return}const active=r.players.filter(p=>online(p,t));for(const p of active)if(!Number.isInteger(p.team)||p.team>=count||p.team<0)p.team=null;for(const p of active.filter(p=>p.team===null)){const sizes=Array.from({length:count},(_,i)=>active.filter(x=>x.team===i).length);p.team=sizes.indexOf(Math.min(...sizes))}}
-const current=r=>r.game?BANKS[r.game.type][r.game.order[r.game.index]]:null;
+const current=r=>r.game?(r.game.cards||BANKS[r.game.type])[r.game.order[r.game.index]]:null;
 function openRound(r,t){const g=r.game;g.answers={};g.eligible=r.players.filter(p=>online(p,t)).map(p=>p.id);g.deadline=r.settings.timer?t+r.settings.timer*1000:null;g.outcome=null;g.actor=null;if(isActing(g.type)){const rotation=g.rotation.filter(id=>g.eligible.includes(id));g.actor=rotation.length?rotation[g.index%rotation.length]:g.eligible[0];}r.phase='question'}
 function grant(r,p,pts){p.score+=pts;if(r.settings.teams&&p.team!==null)r.teamScores[p.team]=(r.teamScores[p.team]||0)+pts}
-function startGame(r,type,t){if(!Object.hasOwn(BANKS,type))throw fail(400,'Jeu inconnu.');const active=r.players.filter(p=>online(p,t));if(isActing(type)&&active.length<2)throw fail(409,'Il faut au moins deux participants pour ce jeu.');assignTeams(r,t);r.game={id:random().slice(0,12),type,index:0,order:shuffle(BANKS[type].map((_,i)=>i)).slice(0,r.settings.rounds),rotation:active.map(p=>p.id),answers:{},eligible:[],actor:null,deadline:null,outcome:null};openRound(r,t)}
+function startGame(r,type,t,source='default',custom=[]){if(!Object.hasOwn(BANKS,type))throw fail(400,'Jeu inconnu.');const active=r.players.filter(p=>online(p,t));if(isActing(type)&&active.length<2)throw fail(409,'Il faut au moins deux participants pour ce jeu.');if(!['default','custom','mixed'].includes(source))throw fail(400,'Source de questions invalide.');
+ if(!Array.isArray(custom)||custom.length>12)throw fail(400,'Maximum 12 cartes personnalisées par lancement.');
+ let cards;try{cards=custom.map(c=>validateCard(type,c))}catch(e){throw fail(400,e.message)}
+ if(source==='custom'&&!cards.length)throw fail(400,'Ajoute au moins une carte personnalisée.');
+ const selected=source==='default'?shuffle([...BANKS[type]]).slice(0,r.settings.rounds):source==='custom'?shuffle(cards).slice(0,r.settings.rounds):shuffle([...cards,...shuffle([...BANKS[type]]).slice(0,Math.max(0,r.settings.rounds-cards.length))]).slice(0,r.settings.rounds);
+ assignTeams(r,t);r.game={id:random().slice(0,12),type,index:0,cards:selected,order:selected.map((_,i)=>i),rotation:active.map(p=>p.id),answers:{},eligible:[],actor:null,deadline:null,outcome:null};openRound(r,t)}
 function leader(r,p){if(r.lead!==p.id)throw fail(403,'Seul le présentateur peut faire cela.')}
 function roundGuard(r,b){if(!r.game||b.round!==r.game.id+':'+r.game.index)throw fail(409,'La manche a changé.')}
 function initRoom(r){if(!Array.isArray(r.pending))r.pending=[];if(!r.inviteKey)r.inviteKey=random();if(typeof r.settings.approval!=='boolean')r.settings.approval=true;return r}
@@ -1285,7 +1306,7 @@ async function getRow(env,code,t){const row=await env.DB.getRoom(code,t);if(!row
 async function mutate(env,code,t,fn){for(let i=0;i<8;i++){const row=await getRow(env,code,t),raw=JSON.parse(row.data),needsUpgrade=!raw.inviteKey||!Array.isArray(raw.pending)||typeof raw.settings.approval!=='boolean',r=initRoom(raw),out=fn(r);if(out.readOnly&&!needsUpgrade)return out;if(out.remove){if(await env.DB.deleteRoom(code,row.rev))return out;continue;}if(await env.DB.updateRoom(code,row.rev,t+TTL,JSON.stringify(r)))return out;}throw fail(409,'Plusieurs actions simultanées. Réessaie.')}
 function auth(req){const token=req.headers.get('x-room-token')||'';if(!/^\d{4}\.[0-9a-f]{48}$/.test(token))throw fail(401,'Session manquante.');return {code:token.slice(0,4),token}}
 function player(r,a,includePending=false){const p=r.players.find(x=>x.token===a.token)||(includePending?r.pending.find(x=>x.token===a.token):null);if(!p)throw fail(401,'Session terminée ou invitation refusée.');return p}
-async function jsonBody(req){const len=Number(req.headers.get('content-length')||0);if(len>8192)throw fail(413,'Requête trop volumineuse.');const s=await req.text();if(s.length>8192)throw fail(413,'Requête trop volumineuse.');try{const v=JSON.parse(s||'{}');if(!v||typeof v!=='object'||Array.isArray(v))throw Error();return v}catch{throw fail(400,'Requête invalide.')}}
+async function jsonBody(req){const len=Number(req.headers.get('content-length')||0);if(len>65536)throw fail(413,'Requête trop volumineuse.');const s=await req.text();if(new TextEncoder().encode(s).length>65536)throw fail(413,'Requête trop volumineuse.');try{const v=JSON.parse(s||'{}');if(!v||typeof v!=='object'||Array.isArray(v))throw Error();return v}catch{throw fail(400,'Requête invalide.')}}
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}})}
 function qrResponse(url){const qr=new QRCode(-1,1);qr.addData(url);qr.make();const n=qr.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+d+'" fill="#171323"/></svg>',{headers:{'content-type':'image/svg+xml','cache-control':'no-store'}})}
 function action(r,p,b,t){
@@ -1305,7 +1326,7 @@ function action(r,p,b,t){
  case 'team':{if(r.phase!=='lobby'||!r.settings.teams)throw fail(409,'Les équipes se choisissent au salon.');const target=b.target?r.players.find(x=>x.id===b.target):p;if(!target)throw fail(404,'Joueur introuvable.');if(target.id!==p.id)leader(r,p);if(target.score>0)throw fail(409,'Le joueur a déjà des points. Réinitialise les scores pour changer son équipe.');if(!Number.isInteger(b.team)||b.team<0||b.team>=r.settings.teams)throw fail(400,'Équipe invalide.');target.team=b.team;break}
  case 'balance':leader(r,p);if(r.phase!=='lobby')throw fail(409,'Retourne au salon.');if(r.players.some(x=>x.score>0))throw fail(409,'Réinitialise les scores pour rééquilibrer.');for(const x of r.players)x.team=null;assignTeams(r,t);break;
  case 'reset':leader(r,p);if(r.phase!=='lobby')throw fail(409,'Retourne au salon.');for(const x of r.players)x.score=0;r.teamScores=[0,0,0,0];break;
- case 'start':leader(r,p);if(!['lobby','finished'].includes(r.phase))throw fail(409,'Une partie est déjà en cours.');startGame(r,b.game,t);break;
+ case 'start':leader(r,p);if(!['lobby','finished'].includes(r.phase))throw fail(409,'Une partie est déjà en cours.');startGame(r,b.game,t,b.source,b.custom);break;
  case 'answer':roundGuard(r,b);if(r.phase!=='question'||isActing(g.type)||!g.eligible.includes(p.id))throw fail(409,'Tu pourras jouer à la prochaine question.');if(g.deadline&&t>=g.deadline)throw fail(409,'Le temps est écoulé.');if(Object.hasOwn(g.answers,p.id))throw fail(409,'Réponse déjà envoyée.');if(!Number.isInteger(b.answer)||b.answer<0||b.answer>=current(r).a.length)throw fail(400,'Réponse invalide.');g.answers[p.id]=b.answer;break;
  case 'reveal':leader(r,p);roundGuard(r,b);if(r.phase!=='question'||isActing(g.type))throw fail(409,'Manche déjà terminée.');for(const x of r.players)if(g.answers[x.id]===current(r).c)grant(r,x,100);r.phase='reveal';break;
  case 'judge':roundGuard(r,b);if(r.phase!=='question'||!isActing(g.type))throw fail(409,'Manche déjà terminée.');if(p.id!==g.actor&&p.id!==r.lead)throw fail(403,'Seul le joueur actif ou le présentateur peut valider.');{
@@ -1318,7 +1339,7 @@ function action(r,p,b,t){
 }
 export default {async fetch(req,env){try{
  const url=new URL(req.url),path=url.pathname.replace(/^\/(functions\/v1\/)?entre-nous(?=\/|$)/,''),t=now(),origin=env.WEB_ORIGIN||url.origin;if(req.headers.get('origin')&&req.headers.get('origin')!==origin)throw fail(403,'Origine non autorisée.');
- if(req.method==='GET'&&path==='/api/health')return json({ok:true,version:'0.3.4',backend:'supabase'});
+ if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.4.0',backend:'supabase',database:'ok'});}
  if(req.method==='GET'&&path==='/api/qr'){const code=url.searchParams.get('room'),key=url.searchParams.get('key');if(!/^\d{4}$/.test(code))throw fail(400,'Code invalide.');return qrResponse(origin+'/?room='+code+(/^[0-9a-f]{48}$/.test(key||'')?'&key='+key:''))}
  if(req.method==='POST'&&path==='/api/create'){
   const b=await jsonBody(req),n=name(b.name),title=clean(b.title,40)||'Soirée entre nous';await rate(env,req,'create',t);

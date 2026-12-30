@@ -1,0 +1,15 @@
+// Shared card protocol for the editor and server. All values are rebuilt, never spread from input.
+const text=(s,n)=>{if(typeof s!=='string')throw Error('Texte invalide.');const v=s.trim();if(!v||v.length>n)throw Error('Texte vide ou trop long (maximum '+n+').');return v};
+const optional=(s,n)=>s==null||s===''?'':text(s,n);
+function validateCard(type,raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Carte invalide.');
+ if(type==='quiz'){
+  if(!Array.isArray(raw.a)||raw.a.length!==4||!Number.isInteger(raw.c)||raw.c<0||raw.c>3)throw Error('Quatre réponses et une bonne réponse sont nécessaires.');
+  const a=raw.a.map(x=>text(x,100));if(new Set(a.map(x=>x.toLocaleLowerCase('fr'))).size!==4)throw Error('Les quatre réponses doivent être différentes.');
+  return {q:text(raw.q,240),a,c:raw.c,ex:optional(raw.ex,300)};
+ }
+ if(type==='truefalse'){if(![0,1].includes(raw.c))throw Error('Choisis vrai ou faux.');return {q:text(raw.q,240),a:['Vrai','Faux'],c:raw.c,ex:optional(raw.ex,300)}}
+ if(type==='mime')return {word:text(raw.word,100)};
+ if(type==='taboo'){if(!Array.isArray(raw.ban)||raw.ban.length!==5)throw Error('Cinq mots interdits sont nécessaires.');const word=text(raw.word,100),ban=raw.ban.map(x=>text(x,60));if(new Set([word,...ban].map(x=>x.toLocaleLowerCase('fr'))).size!==6)throw Error('Le mot et les mots interdits doivent être différents.');return {word,ban}}
+ throw Error('Mode inconnu.');
+}
