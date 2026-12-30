@@ -49,8 +49,8 @@ await act(B,'reveal',{},409);s=await act(B,'next');assert.equal(s.game.number,2)
 await req('/api/action',{type:'answer',round,answer:0},A,409);
 for(let i=2;i<=5;i++){await act(B,'reveal');await act(B,'next')}assert.equal((await state(B)).phase,'finished');
 await act(B,'lobby');await act(B,'start',{game:'truefalse'});s=await state(A);assert.equal(s.game.choices.length,2);await act(B,'reveal');await act(B,'lobby');
-await act(B,'start',{game:'mime'});let sa=await state(A),sb=await state(B),sc=await state(C);assert.equal([sa,sb,sc].filter(x=>x.game.word!==null).length,1);const actToken=sa.game.actor===sa.me?A:sb.game.actor===sb.me?B:C;const outsider=[A,B,C].find(t=>t!==actToken&&t!==B);if(outsider)await act(outsider,'judge',{success:true},403);s=await act(actToken,'judge',{success:true});assert.equal(s.game.outcome,'success');assert.ok(s.game.word);assert.equal(s.teamScores.reduce((a,b)=>a+b),300);await act(B,'lobby');
-await act(B,'start',{game:'taboo'});let all=await Promise.all([state(A),state(B),state(C)]);assert.equal(all.filter(s=>s.game.ban.length===5).length,1);assert.equal(all.filter(s=>s.game.word===null&&s.game.ban.length===0).length,2);await act(B,'judge',{success:false});await act(B,'next');await act(B,'judge',{success:false});await act(B,'lobby');await act(B,'reset');assert.equal((await state(A)).teamScores.reduce((a,b)=>a+b),0);
+await act(B,'start',{game:'mime'});let sa=await state(A),sb=await state(B),sc=await state(C);assert.equal([sa,sb,sc].filter(x=>x.game.word!==null).length,1);const actToken=sa.game.actor===sa.me?A:sb.game.actor===sb.me?B:C;const outsider=[A,B,C].find(t=>t!==actToken&&t!==B);if(outsider)await act(outsider,'judge',{success:true},403);s=await act(actToken,'judge',{success:true});assert.equal(s.game.outcome,'success');assert.ok(s.game.word);assert.equal((await state(B)).teamScores.reduce((a,b)=>a+b),300);await act(B,'lobby');
+await act(B,'start',{game:'taboo'});let all=await Promise.all([state(A),state(B),state(C)]);assert.equal(all.filter(s=>s.game.ban.length===5).length,1);assert.equal(all.filter(s=>s.game.word===null&&s.game.ban.length===0).length,2);await act(B,'judge',{success:false});await act(B,'next');await act(B,'judge',{success:false});await act(B,'lobby');await act(B,'reset');assert.equal((await state(B)).teamScores.reduce((a,b)=>a+b),0);
 
 
 const customQuiz={q:'Carte administrateur test',a:['Chat','Chien','Lapin','Poney'],c:2,ex:'Une carte globale.'};
@@ -75,12 +75,34 @@ await act(B,'mission_done',{mission:ma.id},409);await act(A,'mission_done',{miss
 s=await act(B,'party_start',{event:'vote'});let e=s.party.event;assert.equal(e.results,null);assert.ok(!('votes' in e));await act(A,'party_vote',{event:e.id,option:e.options[0].id});await act(A,'party_vote',{event:e.id,option:e.options[1].id},409);s=await state(B);assert.equal(s.party.event.count,1);assert.equal(s.party.event.results,null);assert.equal(s.party.event.voted,false);
 await act(B,'party_vote',{event:e.id,option:e.options[0].id});s=await act(C,'party_vote',{event:e.id,option:e.options[1].id});assert.equal(s.party.event.phase,'result');assert.equal(s.party.event.results.reduce((n,x)=>n+x.count,0),3);assert.ok(!('votes' in s.party.event));await act(B,'party_dismiss',{event:e.id});
 s=await act(B,'party_start',{event:'challenge'});e=s.party.event;const target=e.target===a.state.me?A:e.target===b.state.me?B:C;const outsider2=[A,B,C].find(t=>t!==target&&t!==B);await act(outsider2,'party_challenge',{event:e.id,success:true},403);await act(target,'party_challenge',{event:e.id,success:true});await act(B,'party_challenge',{event:e.id,success:true},409);await act(B,'party_dismiss',{event:e.id});
+// Interludes attendent une révélation ; seuls les scores explicitement publiés sont visibles.
+assert.equal((await state(A)).teamScores,null);assert.ok((await state(A)).players.every(p=>!('score' in p)));
+await act(A,'tv_enable',{},403);s=await act(B,'tv_enable');const tvPin=s.tv.pin;
+assert.match(tvPin,/^\d{6}$/);assert.equal((await state(A)).tv,null);
+await req('/api/tv/pair',{code:a.state.code,pin:tvPin==='000000'?'000001':'000000'},null,403);
+const tv=(await req('/api/tv/pair',{code:a.state.code,pin:tvPin})).token;
+const tvState=()=>req('/api/tv/state',undefined,tv);
+await req('/api/state',undefined,tv,401);await req('/api/action',{type:'party_start',event:'ranking'},tv,401);
+assert.equal((await tvState()).players.length,3);assert.ok(!('party' in await tvState()));assert.ok(!('invite' in await tvState()));
+await act(B,'start',{game:'quiz'});await act(A,'party_start',{event:'ranking'},403);
+s=await act(B,'party_start',{event:'vote'});assert.equal(s.party.event,null);assert.deepEqual(s.party.queue,['vote']);
+s=await act(B,'party_start',{event:'ranking'});assert.deepEqual(s.party.queue,['vote','ranking']);assert.deepEqual((await state(A)).party.queue,[]);
+assert.equal((await tvState()).event,null);assert.equal((await tvState()).game.correct,null);
+s=await act(B,'reveal');assert.equal(s.party.event.type,'vote');assert.equal((await tvState()).event.type,'vote');
+await act(B,'next',{},409);await act(B,'party_close_vote',{event:s.party.event.id});s=await act(B,'party_dismiss',{event:s.party.event.id});
+assert.equal(s.party.event.type,'ranking');assert.equal((await state(A)).party.event.ranking.players.length,3);
+assert.deepEqual((await tvState()).event.ranking,s.party.event.ranking);assert.equal((await state(A)).teamScores,null);
+await act(B,'next',{},409);await act(B,'party_dismiss',{event:s.party.event.id});assert.equal((await tvState()).event,null);await act(B,'lobby');
+await act(B,'start',{game:'mime'});assert.equal((await tvState()).game.word,null);await act(B,'judge',{success:false});assert.ok((await tvState()).game.word);await act(B,'lobby');
+await act(B,'tv_disable');await req('/api/tv/state',undefined,tv,401);
+for(const [event,rounds,timer,interval] of [['nouvel-an',5,30,3],['famille',5,60,10],['anniversaire',5,45,5],['amis',8,45,3]]){const r=await req('/api/create',{name:'Preset',event},null,201);assert.equal(r.state.settings.event,event);assert.equal(r.state.settings.rounds,rounds);assert.equal(r.state.settings.timer,timer);assert.equal(r.state.party.interval,interval);await act(r.token,'close');}
+console.log('OK : interludes différés, ordre votes/classement, accès scores et TV privés, lecture seule, révocation, profils de soirée.');
 await act(B,'party_auto',{value:true});timeOffset+=9000;s=await state(B);assert.equal(s.phase,'question');assert.equal(s.party.auto,true);const r=s.game.id+':0';await req('/api/action',{type:'answer',round:r,answer:0},A);await req('/api/action',{type:'answer',round:r,answer:0},B);await req('/api/action',{type:'answer',round:r,answer:0},C);s=await state(B);assert.equal(s.phase,'reveal');timeOffset+=8000;s=await state(B);assert.equal(s.game.number,2);
 await act(B,'party_auto',{value:false});await act(B,'reveal');await act(B,'lobby');
 await act(B,'party_fil',{value:true});await act(B,'party_interval',{value:3});for(let i=0;i<6;i++){timeOffset+=30000;await state(B);await state(A);await state(C)}s=await state(B);assert.equal(s.party.fil,true);assert.ok(s.party.event);assert.equal(s.party.event.type,'vote');
 await act(B,'party_close_vote',{event:s.party.event.id});await act(B,'party_fil',{value:false});await act(B,'party_dismiss',{event:s.party.event.id});
 console.log('OK : banque globale, admin uniquement, validation, contrôle de révision, partie existante inchangée, missions privées, votes agrégés, défi et animateur automatique.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.7.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.7.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.8.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.8.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.

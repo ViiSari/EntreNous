@@ -1277,20 +1277,32 @@ function validateCard(type,raw){
 
 const PARTY_MODES=['mission','vote','challenge'];
 const GAME_SEQUENCE=['quiz','mime','truefalse','estimate','taboo','riddle'];
-function partyState(r){return r.party||(r.party={auto:false,fil:false,interval:5,due:null,stageAt:null,sequence:0,event:null,missions:{},revealedMissions:[],used:[],counter:0})}
+const PRESETS={
+ libre:{rounds:8,timer:0,interval:5,games:GAME_SEQUENCE},
+ 'nouvel-an':{rounds:5,timer:30,interval:3,games:['quiz','estimate','mime','truefalse','taboo','riddle']},
+ famille:{rounds:5,timer:60,interval:10,games:['riddle','quiz','mime','truefalse','estimate','taboo']},
+ anniversaire:{rounds:5,timer:45,interval:5,games:['mime','taboo','quiz','riddle','estimate','truefalse']},
+ amis:{rounds:8,timer:45,interval:3,games:['taboo','estimate','mime','quiz','truefalse','riddle']}
+};
+function partyState(r){const p=r.party||(r.party={auto:false,fil:false,interval:5,due:null,stageAt:null,sequence:0,event:null,missions:{},revealedMissions:[],used:[],counter:0});if(!Array.isArray(p.queue))p.queue=[];return p}
+function ranking(r){const rank=rows=>rows.sort((a,b)=>b.score-a.score).map((x,i,a)=>({...x,rank:a.findIndex(y=>y.score===x.score)+1}));return {players:rank(r.players.map(x=>({name:x.name,score:x.score}))),teams:rank(TEAM_NAMES.slice(0,r.settings.teams).map((name,i)=>({name,score:r.teamScores[i]||0})))}}
+async function requestEvent(r,env,type,t){const p=partyState(r);if(!['vote','challenge','ranking'].includes(type))throw fail(400,'Animation inconnue.');if(p.event?.type===type||p.queue.includes(type))throw fail(409,'Animation déjà programmée.');if(r.phase==='question'||p.event||p.queue.length){p.queue.push(type);return true}return startPartyEvent(r,env,type,t)}
+async function flushQueue(r,env,t){const p=partyState(r);if(r.phase==='question'||p.event||!p.queue.length)return false;while(p.queue.length){const type=p.queue.shift();try{await startPartyEvent(r,env,type,t);return true}catch(e){if(!e.status||e.status>=500)throw e;}}return true}
+function interludeGuard(r){const p=partyState(r);if(p.event||p.queue.length)throw fail(409,'Termine les animations programmées avant de continuer.')}
+
 const livePlayers=(r,t)=>r.players.filter(p=>online(p,t));
 async function getBank(env,type){const rows=await env.DB.getCards(type);return rows.map(row=>({id:row.id,card:validateCard(type,row.card)}))}
 async function drawParty(r,env,type){const p=partyState(r),bank=await getBank(env,type);if(!bank.length)throw fail(409,'Aucune carte active pour cette animation.');const available=bank.filter(x=>!p.used.includes(x.id)),item=shuffle(available.length?available:bank)[0];p.used.push(item.id);p.used=p.used.slice(-100);return item}
 async function assignMissions(r,env,t){const p=partyState(r),targets=livePlayers(r,t).filter(x=>!p.missions[x.id]);if(!targets.length)return false;const cards=shuffle(await getBank(env,'mission'));if(!cards.length)throw fail(409,'Aucune mission active.');for(let i=0;i<targets.length;i++){const card=cards[i%cards.length];p.missions[targets[i].id]={id:random().slice(0,12),text:card.card.text,status:'assigned'};}return true}
-async function startPartyEvent(r,env,type,t){const p=partyState(r);if(p.event)throw fail(409,'Une animation est déjà en cours.');if(!['vote','challenge'].includes(type))throw fail(400,'Animation inconnue.');const players=livePlayers(r,t);if(type==='vote'&&players.length<2)throw fail(409,'Au moins deux joueurs pour voter.');if(!players.length)throw fail(409,'Aucun joueur connecté.');const item=await drawParty(r,env,type);const e={id:random().slice(0,12),type,phase:'open',ends:t+(type==='vote'?45000:60000),eligible:players.map(x=>x.id),title:item.card.q||item.card.text};
+async function startPartyEvent(r,env,type,t){const p=partyState(r);if(p.event)throw fail(409,'Une animation est déjà en cours.');if(type==='ranking'){p.event={id:random().slice(0,12),type,phase:'result',title:'Classement de la soirée',ranking:ranking(r),eligible:[],resultUntil:null};return true}if(!['vote','challenge'].includes(type))throw fail(400,'Animation inconnue.');const players=livePlayers(r,t);if(type==='vote'&&players.length<2)throw fail(409,'Au moins deux joueurs pour voter.');if(!players.length)throw fail(409,'Aucun joueur connecté.');const item=await drawParty(r,env,type);const e={id:random().slice(0,12),type,phase:'open',ends:t+(type==='vote'?45000:60000),eligible:players.map(x=>x.id),title:item.card.q||item.card.text};
  if(type==='vote'){e.options=item.card.kind==='players'?players.map(x=>({id:x.id,label:x.name})):item.card.a.map((label,i)=>({id:String(i),label}));e.votes={};}
  else{const target=players[randomInt(players.length)];e.target=target.id;e.targetName=target.name;}
  p.event=e;p.due=t+p.interval*60000;return true;
 }
 function closeVote(e,t){if(e.type!=='vote'||e.phase!=='open')return false;e.results=e.options.map(o=>({id:o.id,label:o.label,count:Object.values(e.votes).filter(v=>v===o.id).length}));e.submitted=Object.keys(e.votes).length;delete e.votes;e.phase='result';e.resultUntil=t+9000;return true}
 function closeChallenge(r,e,success,t){if(e.type!=='challenge'||e.phase!=='open')return false;e.success=success===true&&t<e.ends;if(e.success){const target=r.players.find(p=>p.id===e.target);if(target)grant(r,target,50);}e.phase='result';e.resultUntil=t+9000;return true}
-function partyView(r,player,t){const p=partyState(r),e=p.event,m=p.missions[player.id];let event=null;if(e){event={id:e.id,type:e.type,phase:e.phase,ends:e.ends,title:e.title,eligible:e.eligible.length,canVote:e.eligible.includes(player.id),target:e.target,targetName:e.targetName,success:e.phase==='result'?e.success:null};if(e.type==='vote'){event.options=e.options;event.count=e.phase==='open'?Object.keys(e.votes).length:e.submitted;event.voted=e.phase==='open'?Object.hasOwn(e.votes,player.id):false;event.results=e.phase==='result'?e.results:null}}
- const revealed=Object.entries(p.missions).filter(([id,m])=>m.status==='done'&&(p.revealedMissions||[]).includes(id)).map(([id,m])=>({name:r.players.find(x=>x.id===id)?.name||'Ancien joueur',text:m.text}));return {auto:p.auto,fil:p.fil,interval:p.interval,due:p.due,stageAt:p.stageAt,event,mission:m?{id:m.id,text:m.text,status:m.status}:null,completed:Object.values(p.missions).filter(x=>x.status==='done').length,revealed,assigned:Object.keys(p.missions).length}}
+function partyView(r,player,t){const p=partyState(r),e=p.event,m=p.missions[player.id];let event=null;if(e){event={id:e.id,type:e.type,phase:e.phase,ends:e.ends,title:e.title,eligible:e.eligible.length,canVote:e.eligible.includes(player.id),target:e.target,targetName:e.targetName,success:e.phase==='result'?e.success:null};if(e.type==='ranking')event.ranking=e.ranking;if(e.type==='vote'){event.options=e.options;event.count=e.phase==='open'?Object.keys(e.votes).length:e.submitted;event.voted=e.phase==='open'?Object.hasOwn(e.votes,player.id):false;event.results=e.phase==='result'?e.results:null}}
+ const revealed=Object.entries(p.missions).filter(([id,m])=>m.status==='done'&&(p.revealedMissions||[]).includes(id)).map(([id,m])=>({name:r.players.find(x=>x.id===id)?.name||'Ancien joueur',text:m.text}));return {auto:p.auto,fil:p.fil,interval:p.interval,due:p.due,stageAt:p.stageAt,event,mission:m?{id:m.id,text:m.text,status:m.status}:null,completed:Object.values(p.missions).filter(x=>x.status==='done').length,revealed,assigned:Object.keys(p.missions).length,queue:player.id===r.lead?p.queue:[]}}
 async function partyAction(r,p,b,t,env){const s=partyState(r),e=s.event;
  switch(b.type){
  case 'party_auto':leader(r,p);s.auto=b.value===true;s.stageAt=s.auto?t+8000:null;if(s.auto&&r.phase==='reveal'&&!r.game.revealedAt)r.game.revealedAt=t;if(s.auto&&r.phase==='question'&&!r.game.deadline)r.game.deadline=t+(r.settings.timer||45)*1000;return true;
@@ -1299,24 +1311,24 @@ async function partyAction(r,p,b,t,env){const s=partyState(r),e=s.event;
  case 'mission_assign':leader(r,p);await assignMissions(r,env,t);return true;
  case 'mission_done':case 'mission_pass':{const m=s.missions[p.id];if(!m||m.id!==b.mission||m.status!=='assigned')throw fail(409,'Mission déjà traitée ou introuvable.');m.status=b.type==='mission_done'?'done':'passed';if(m.status==='done')grant(r,p,50);return true}
  case 'mission_reveal':leader(r,p);s.revealedMissions=Object.entries(s.missions).filter(([,m])=>m.status==='done').map(([id])=>id);return true;
- case 'party_start':leader(r,p);await startPartyEvent(r,env,b.event,t);return true;
+ case 'party_start':leader(r,p);await requestEvent(r,env,b.event,t);return true;
  case 'party_vote':if(!e||e.id!==b.event||e.type!=='vote'||e.phase!=='open'||t>=e.ends||!e.eligible.includes(p.id))throw fail(409,'Ce vote est terminé ou indisponible.');if(Object.hasOwn(e.votes,p.id))throw fail(409,'Vote déjà enregistré.');if(!e.options.some(x=>x.id===b.option))throw fail(400,'Option invalide.');e.votes[p.id]=b.option;if(Object.keys(e.votes).length===e.eligible.length)closeVote(e,t);return true;
  case 'party_close_vote':leader(r,p);if(!e||e.id!==b.event||!closeVote(e,t))throw fail(409,'Vote déjà terminé.');return true;
  case 'party_challenge':if(!e||e.id!==b.event||e.type!=='challenge'||e.phase!=='open')throw fail(409,'Défi terminé.');if(p.id!==e.target&&p.id!==r.lead)throw fail(403,'Seul le joueur désigné ou le présentateur peut valider.');closeChallenge(r,e,b.success===true,t);return true;
- case 'party_dismiss':leader(r,p);if(!e||e.id!==b.event||e.phase!=='result')throw fail(409,'Animation encore en cours.');s.event=null;s.stageAt=t+5000;return true;
+ case 'party_dismiss':leader(r,p);if(!e||e.id!==b.event||e.phase!=='result')throw fail(409,'Animation encore en cours.');s.event=null;s.stageAt=t+5000;if(r.phase==='reveal'&&r.game)r.game.revealedAt=t;await flushQueue(r,env,t);return true;
  }return false;
 }
 async function partyTick(r,env,t){const p=partyState(r);let changed=false;const e=p.event;
  if(e?.phase==='open'&&t>=e.ends){if(e.type==='vote')closeVote(e,t);else closeChallenge(r,e,false,t);changed=true;}
- if(p.event?.phase==='result'&&(p.auto||p.fil)&&t>=p.event.resultUntil){p.event=null;p.stageAt=t+5000;changed=true;}
- if(p.event)return changed;
+ if(p.event?.phase==='result'&&p.event.type!=='ranking'&&(p.auto||p.fil)&&t>=p.event.resultUntil){p.event=null;p.stageAt=t+5000;if(r.phase==='reveal'&&r.game)r.game.revealedAt=t;changed=true;}
+ if(p.event)return changed;if(await flushQueue(r,env,t))return true;
  if(p.fil&&p.due&&t>=p.due&&r.phase!=='question'){try{await startPartyEvent(r,env,p.counter%2===0?'vote':'challenge',t);p.counter++;await assignMissions(r,env,t);return true}catch(e){if(!e.status||e.status>=500)throw e;p.due=t+p.interval*60000;changed=true;}}
  if(!p.auto)return changed;
  const g=r.game;
  if(r.phase==='question'&&g){if(!g.deadline){g.deadline=t+(r.settings.timer||45)*1000;changed=true;}if(isActing(g.type)){if(t>=g.deadline){g.outcome='pass';g.revealedAt=t;r.phase='reveal';changed=true;}}else if(t>=g.deadline||g.eligible.every(id=>Object.hasOwn(g.answers,id)||!r.players.some(x=>x.id===id&&online(x,t)))){scoreRound(r,t);changed=true;}}
  else if(r.phase==='reveal'&&g&&!g.revealedAt){g.revealedAt=t;changed=true;}else if(r.phase==='reveal'&&g&&t>=g.revealedAt+7000){if(g.index+1>=g.order.length){r.phase='finished';p.stageAt=t+10000;}else{g.index++;openRound(r,t);}changed=true;}
- else if(['lobby','finished'].includes(r.phase)&&livePlayers(r,t).length>=2){if(!p.stageAt){p.stageAt=t+8000;changed=true;}else if(t>=p.stageAt){for(let i=0;i<GAME_SEQUENCE.length;i++){const type=GAME_SEQUENCE[p.sequence++%GAME_SEQUENCE.length];try{await startGame(r,type,t,env);p.stageAt=null;return true}catch(e){if(e.status!==409)throw e;}}p.stageAt=t+30000;changed=true;}}
- return changed;
+ else if(['lobby','finished'].includes(r.phase)&&livePlayers(r,t).length>=2){if(!p.stageAt){p.stageAt=t+8000;changed=true;}else if(t>=p.stageAt){const sequence=(PRESETS[r.settings.event]||PRESETS.libre).games;for(let i=0;i<sequence.length;i++){const type=sequence[p.sequence++%sequence.length];try{await startGame(r,type,t,env);p.stageAt=null;return true}catch(e){if(e.status!==409)throw e;}}p.stageAt=t+30000;changed=true;}}
+ if(await flushQueue(r,env,t))return true;return changed;
 }
 
 const ADMIN_MODES=[...GAME_SEQUENCE,...PARTY_MODES];
@@ -1353,11 +1365,11 @@ async function startGame(r,type,t,env){if(!GAME_SEQUENCE.includes(type))throw fa
 function scoreRound(r,t){const g=r.game;if(g.type==='estimate'){const answered=r.players.filter(x=>Object.hasOwn(g.answers,x.id));const min=Math.min(...answered.map(x=>Math.abs(g.answers[x.id]-current(r).c)));g.winners=answered.filter(x=>Math.abs(Math.abs(g.answers[x.id]-current(r).c)-min)<=1e-9).map(x=>x.id);for(const x of answered)if(g.winners.includes(x.id))grant(r,x,100)}else for(const x of r.players)if(g.answers[x.id]===current(r).c)grant(r,x,100);r.phase='reveal';g.revealedAt=t}
 function leader(r,p){if(r.lead!==p.id)throw fail(403,'Seul le présentateur peut faire cela.')}
 function roundGuard(r,b){if(!r.game||b.round!==r.game.id+':'+r.game.index)throw fail(409,'La manche a changé.')}
-function initRoom(r){if(!Array.isArray(r.pending))r.pending=[];if(!r.inviteKey)r.inviteKey=random();if(typeof r.settings.approval!=='boolean')r.settings.approval=true;partyState(r);return r}
+function initRoom(r){if(!Array.isArray(r.pending))r.pending=[];if(!r.inviteKey)r.inviteKey=random();if(typeof r.settings.approval!=='boolean')r.settings.approval=true;const ps=partyState(r);if(r.phase==='question'&&ps.event){if(!ps.queue.includes(ps.event.type))ps.queue.unshift(ps.event.type);ps.event=null;}return r}
 function view(r,p,origin,t){initRoom(r);if(r.pending.some(x=>x.id===p.id))return {code:r.code,me:p.id,phase:'pending',serverTime:t};const g=r.game,q=current(r),revealed=['reveal','finished'].includes(r.phase);let game=null;if(g&&q){const acting=isActing(g.type),canSee=acting&&(g.actor===p.id||revealed);game={id:g.id,type:g.type,name:GAME_NAMES[g.type],number:g.index+1,total:g.order.length,actor:g.actor,deadline:g.deadline,expired:!!g.deadline&&t>=g.deadline,eligible:g.eligible.length,answered:Object.hasOwn(g.answers,p.id),canAnswer:g.eligible.includes(p.id),count:Object.keys(g.answers).length,myAnswer:g.answers[p.id]??null,question:acting?null:q.q,choices:acting?null:q.a||[],unit:g.type==='estimate'?q.unit||'':null,winners:g.type==='estimate'&&revealed?g.winners||[]:[],correct:!acting&&revealed?q.c:null,explanation:!acting&&revealed?q.ex:null,word:canSee?q.word:null,ban:canSee?q.ban||[]:[],outcome:g.outcome}}
-return {code:r.code,title:r.title,invite:origin+'/?room='+r.code+'&key='+r.inviteKey,inviteKey:r.inviteKey,pending:r.lead===p.id?r.pending.map(x=>({id:x.id,name:x.name})):[],me:p.id,lead:r.lead,creator:r.creator,locked:r.locked,settings:r.settings,teamScores:r.teamScores,teamNames:TEAM_NAMES,players:r.players.map(x=>({id:x.id,name:x.name,team:x.team,score:x.score,online:online(x,t)})),phase:r.phase,game,party:partyView(r,p,t),serverTime:t}}
-function makeRoom(code,n,title,t){const p=freshPlayer(n,code,t);return {code,title,creator:p.id,lead:p.id,locked:false,inviteKey:random(),pending:[],players:[p],settings:{event:'libre',teams:0,rounds:8,timer:0,approval:true},teamScores:[0,0,0,0],phase:'lobby',game:null,party:partyState({})}}
-async function rate(env,req,type,t){const span=type==='create'||type==='admin-login'?600000:60000;const bucket=Math.floor(t/span),ip=req.headers.get('cf-connecting-ip')||'shared';const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(type+'|'+bucket+'|'+ip));const key=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');const count=await env.DB.incrementRate(key,(bucket+1)*span);if(count>(type==='admin-login'?3:type==='create'?12:60))throw fail(429,'Trop de tentatives. Réessaie dans quelques instants.')}
+return {code:r.code,title:r.title,invite:origin+'/?room='+r.code+'&key='+r.inviteKey,inviteKey:r.inviteKey,pending:r.lead===p.id?r.pending.map(x=>({id:x.id,name:x.name})):[],me:p.id,lead:r.lead,creator:r.creator,locked:r.locked,settings:r.settings,teamScores:r.lead===p.id?r.teamScores:null,tv:r.lead===p.id&&r.tv?{pin:r.tv.pin,url:origin+'/tv.html'}:null,teamNames:TEAM_NAMES,players:r.players.map(x=>({id:x.id,name:x.name,team:x.team,...(r.lead===p.id?{score:x.score}:{}),online:online(x,t)})),phase:r.phase,game,party:partyView(r,p,t),serverTime:t}}
+function makeRoom(code,n,title,t,event){const p=freshPlayer(n,code,t);event=Object.hasOwn(PRESETS,event)?event:'libre';const preset=PRESETS[event];return {code,title,creator:p.id,lead:p.id,locked:false,inviteKey:random(),pending:[],players:[p],settings:{event,teams:0,rounds:preset.rounds,timer:preset.timer,approval:true},teamScores:[0,0,0,0],phase:'lobby',game:null,party:{...partyState({}),interval:preset.interval}}}
+async function rate(env,req,type,t){const span=type==='create'||type==='admin-login'?600000:60000;const bucket=Math.floor(t/span),ip=req.headers.get('cf-connecting-ip')||'shared';const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(type+'|'+bucket+'|'+ip));const key=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');const count=await env.DB.incrementRate(key,(bucket+1)*span);if(count>(type==='admin-login'?3:type==='create'?12:type==='tv-pair'?12:60))throw fail(429,'Trop de tentatives. Réessaie dans quelques instants.')}
 async function getRow(env,code,t){const row=await env.DB.getRoom(code,t);if(!row)throw fail(404,'Salon introuvable ou expiré.');return row}
 async function mutate(env,code,t,fn){for(let i=0;i<8;i++){const row=await getRow(env,code,t),raw=JSON.parse(row.data),needsUpgrade=!raw.inviteKey||!Array.isArray(raw.pending)||typeof raw.settings.approval!=='boolean'||!raw.party,r=initRoom(raw),out=await fn(r);if(out.readOnly&&!needsUpgrade)return out;if(out.remove){if(await env.DB.deleteRoom(code,row.rev))return out;continue;}if(await env.DB.updateRoom(code,row.rev,t+TTL,JSON.stringify(r)))return out;}throw fail(409,'Plusieurs actions simultanées. Réessaie.')}
 function auth(req){const token=req.headers.get('x-room-token')||'';if(!/^\d{4}\.[0-9a-f]{48}$/.test(token))throw fail(401,'Session manquante.');return {code:token.slice(0,4),token}}
@@ -1368,6 +1380,8 @@ function qrResponse(url){const qr=new QRCode(-1,1);qr.addData(url);qr.make();con
 async function action(r,p,b,t,env){
  if(await partyAction(r,p,b,t,env))return {};
  const g=r.game;switch(b.type){
+ case 'tv_enable':leader(r,p);r.tv={pin:String(randomInt(1000000)).padStart(6,'0'),key:random()};break;
+ case 'tv_disable':leader(r,p);r.tv=null;break;
  case 'transfer':{leader(r,p);const next=r.players.find(x=>x.id===b.target&&x.id!==p.id&&online(x,t));if(!next)throw fail(400,'Choisis un autre joueur connecté.');r.lead=next.id;break}
  case 'lock':leader(r,p);r.locked=!!b.value;break;
  case 'approve':{leader(r,p);const target=r.pending.find(x=>x.id===b.target);if(!target)throw fail(404,'Demande introuvable.');if(r.players.length>=30)throw fail(409,'Le salon est complet.');r.pending=r.pending.filter(x=>x.id!==target.id);target.seen=t;r.players.push(target);assignTeams(r,t);break}
@@ -1377,32 +1391,44 @@ async function action(r,p,b,t,env){
  case 'settings':leader(r,p);if(r.phase!=='lobby')throw fail(409,'Retourne au salon pour changer les règles.');{
  const s=b.settings||{}, teams=[0,2,3,4].includes(s.teams)?s.teams:r.settings.teams;
  if(teams!==r.settings.teams&&(r.players.some(x=>x.score>0)||r.teamScores.some(x=>x>0)))throw fail(409,'Le format ne peut plus changer après des points. Réinitialise les scores.');
- r.settings={event:['libre','nouvel-an','famille','amis','anniversaire'].includes(s.event)?s.event:r.settings.event,teams,rounds:[5,8,10,12].includes(s.rounds)?s.rounds:r.settings.rounds,timer:[0,30,45,60,90].includes(s.timer)?s.timer:r.settings.timer,approval:typeof s.approval==='boolean'?s.approval:r.settings.approval};
+ const previousEvent=r.settings.event;r.settings={event:['libre','nouvel-an','famille','amis','anniversaire'].includes(s.event)?s.event:r.settings.event,teams,rounds:[5,8,10,12].includes(s.rounds)?s.rounds:r.settings.rounds,timer:[0,30,45,60,90].includes(s.timer)?s.timer:r.settings.timer,approval:typeof s.approval==='boolean'?s.approval:r.settings.approval};
+ if(previousEvent!==r.settings.event){const ps=partyState(r);ps.interval=PRESETS[r.settings.event].interval;ps.sequence=0;if(ps.fil)ps.due=t+ps.interval*60000;}
  if(teams!==0)assignTeams(r,t);else for(const x of r.players)x.team=null;
  if(typeof s.title==='string'&&clean(s.title,40))r.title=clean(s.title,40);break}
  case 'team':{if(r.phase!=='lobby'||!r.settings.teams)throw fail(409,'Les équipes se choisissent au salon.');const target=b.target?r.players.find(x=>x.id===b.target):p;if(!target)throw fail(404,'Joueur introuvable.');if(target.id!==p.id)leader(r,p);if(target.score>0)throw fail(409,'Le joueur a déjà des points. Réinitialise les scores pour changer son équipe.');if(!Number.isInteger(b.team)||b.team<0||b.team>=r.settings.teams)throw fail(400,'Équipe invalide.');target.team=b.team;break}
  case 'balance':leader(r,p);if(r.phase!=='lobby')throw fail(409,'Retourne au salon.');if(r.players.some(x=>x.score>0))throw fail(409,'Réinitialise les scores pour rééquilibrer.');for(const x of r.players)x.team=null;assignTeams(r,t);break;
  case 'reset':leader(r,p);if(r.phase!=='lobby')throw fail(409,'Retourne au salon.');for(const x of r.players)x.score=0;r.teamScores=[0,0,0,0];break;
- case 'start':leader(r,p);if(!['lobby','finished'].includes(r.phase))throw fail(409,'Une partie est déjà en cours.');if(b.custom!==undefined||(b.source!==undefined&&b.source!=='default'))throw fail(400,'Seules les cartes globales sont autorisées.');await startGame(r,b.game,t,env);break;
+ case 'start':leader(r,p);interludeGuard(r);if(!['lobby','finished'].includes(r.phase))throw fail(409,'Une partie est déjà en cours.');if(b.custom!==undefined||(b.source!==undefined&&b.source!=='default'))throw fail(400,'Seules les cartes globales sont autorisées.');await startGame(r,b.game,t,env);break;
  case 'answer':roundGuard(r,b);if(r.phase!=='question'||isActing(g.type)||!g.eligible.includes(p.id))throw fail(409,'Tu pourras jouer à la prochaine question.');if(g.deadline&&t>=g.deadline)throw fail(409,'Le temps est écoulé.');if(Object.hasOwn(g.answers,p.id))throw fail(409,'Réponse déjà envoyée.');if(g.type==='estimate'){if(typeof b.answer!=='number'||!Number.isFinite(b.answer)||Math.abs(b.answer)>1e12)throw fail(400,'Nombre invalide.')}else if(!Number.isInteger(b.answer)||b.answer<0||b.answer>=current(r).a.length)throw fail(400,'Réponse invalide.');g.answers[p.id]=b.answer;break;
  case 'reveal':leader(r,p);roundGuard(r,b);if(r.phase!=='question'||isActing(g.type))throw fail(409,'Manche déjà terminée.');scoreRound(r,t);break;
  case 'judge':roundGuard(r,b);if(r.phase!=='question'||!isActing(g.type))throw fail(409,'Manche déjà terminée.');if(p.id!==g.actor&&p.id!==r.lead)throw fail(403,'Seul le joueur actif ou le présentateur peut valider.');{
  const expired=g.deadline&&t>=g.deadline;g.outcome=b.success===true&&!expired?'success':'pass';const actor=r.players.find(x=>x.id===g.actor);if(actor&&g.outcome==='success')grant(r,actor,100);r.phase='reveal';g.revealedAt=t;break}
- case 'next':leader(r,p);roundGuard(r,b);if(r.phase!=='reveal')throw fail(409,'Termine d’abord la manche.');if(g.index+1>=g.order.length){r.phase='finished';partyState(r).stageAt=t+10000;}else{g.index++;openRound(r,t);}break;
- case 'lobby':leader(r,p);if(r.phase==='question')throw fail(409,'Termine d’abord la manche.');r.phase='lobby';r.game=null;partyState(r).stageAt=t+8000;break;
+ case 'next':leader(r,p);interludeGuard(r);roundGuard(r,b);if(r.phase!=='reveal')throw fail(409,'Termine d’abord la manche.');if(g.index+1>=g.order.length){r.phase='finished';partyState(r).stageAt=t+10000;}else{g.index++;openRound(r,t);}break;
+ case 'lobby':leader(r,p);interludeGuard(r);if(r.phase==='question')throw fail(409,'Termine d’abord la manche.');r.phase='lobby';r.game=null;partyState(r).stageAt=t+8000;break;
  case 'leave':r.players=r.players.filter(x=>x.id!==p.id);if(!r.players.length)return {remove:true};repairLead(r,t);return {left:true};
  default:throw fail(400,'Action inconnue.');
- }return {};
+ }await flushQueue(r,env,t);return {};
 }
 export default {async fetch(req,env){try{
  const url=new URL(req.url),path=url.pathname.replace(/^\/(functions\/v1\/)?entre-nous(?=\/|$)/,''),t=now(),origin=env.WEB_ORIGIN||url.origin;if(req.headers.get('origin')&&req.headers.get('origin')!==origin)throw fail(403,'Origine non autorisée.');
  if(path.startsWith('/api/admin/'))return await adminRoute(req,env,path,url,origin,t);
- if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.7.0',backend:'supabase',database:'ok'});}
+ if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.8.0',backend:'supabase',database:'ok'});}
  if(req.method==='GET'&&path==='/api/qr'){const code=url.searchParams.get('room'),key=url.searchParams.get('key');if(!/^\d{4}$/.test(code))throw fail(400,'Code invalide.');return qrResponse(origin+'/?room='+code+(/^[0-9a-f]{48}$/.test(key||'')?'&key='+key:''))}
+ if(req.method==='POST'&&path==='/api/tv/pair'){
+  const b=await jsonBody(req),code=String(b.code||''),pin=String(b.pin||'');await rate(env,req,'tv-pair',t);
+  if(!/^\d{4}$/.test(code)||!/^\d{6}$/.test(pin))throw fail(400,'Codes invalides.');
+  const row=await env.DB.getRoom(code,t),r=row?JSON.parse(row.data):null;
+  if(!r?.tv||r.tv.pin!==pin)throw fail(403,'Codes TV invalides ou affichage désactivé.');
+  return json({token:code+'.'+r.tv.key});}
+ if(req.method==='GET'&&path==='/api/tv/state'){
+  const a=auth(req),row=await getRow(env,a.code,t),r=initRoom(JSON.parse(row.data));
+  if(!r.tv||a.token!==r.code+'.'+r.tv.key)throw fail(401,'Affichage TV désactivé.');
+  const v=view(r,{id:'tv'},origin,t),g=v.game,e=v.party.event;
+  return json({code:v.code,title:v.title,theme:v.settings.event,phase:v.phase,serverTime:t,lead:v.players.find(p=>p.id===v.lead)?.name,players:v.players.map(p=>({name:p.name,online:p.online})),game:g?{type:g.type,name:g.name,number:g.number,total:g.total,actor:v.players.find(p=>p.id===g.actor)?.name,deadline:g.deadline,count:g.count,eligible:g.eligible,question:g.question,choices:g.choices,unit:g.unit,correct:g.correct,explanation:g.explanation,word:g.word,outcome:g.outcome}:null,event:e?{id:e.id,type:e.type,phase:e.phase,title:e.title,ends:e.ends,options:e.options?.map(o=>({label:o.label})),count:e.count,eligible:e.eligible,results:e.results?.map(o=>({label:o.label,count:o.count})),targetName:e.targetName,success:e.success,ranking:e.ranking}:null});}
  if(req.method==='POST'&&path==='/api/create'){
   const b=await jsonBody(req),n=name(b.name),title=clean(b.title,40)||'Soirée entre nous';await rate(env,req,'create',t);
   await env.DB.cleanup(t);
-  for(let i=0;i<20;i++){const code=String(randomInt(10000)).padStart(4,'0'),r=makeRoom(code,n,title,t),p=r.players[0];if(await env.DB.insertRoom(code,t+TTL,JSON.stringify(r)))return json({token:p.token,state:view(r,p,origin,t)},201)}throw fail(503,'Impossible de réserver un code. Réessaie.')}
+  for(let i=0;i<20;i++){const code=String(randomInt(10000)).padStart(4,'0'),r=makeRoom(code,n,title,t,b.event),p=r.players[0];if(await env.DB.insertRoom(code,t+TTL,JSON.stringify(r)))return json({token:p.token,state:view(r,p,origin,t)},201)}throw fail(503,'Impossible de réserver un code. Réessaie.')}
  if(req.method==='POST'&&path==='/api/join'){
   const b=await jsonBody(req),n=name(b.name),code=String(b.code||'');if(!/^\d{4}$/.test(code))throw fail(400,'Le code doit contenir 4 chiffres.');await rate(env,req,'join',t);
   const out=await mutate(env,code,t,r=>{if(r.locked)throw fail(403,'Le salon est verrouillé par le présentateur.');if(r.players.length>=30)throw fail(409,'Ce salon est complet.');r.pending=r.pending.filter(x=>t-x.seen<120000);if(r.pending.length>=30)throw fail(429,'Trop de demandes en attente.');if([...r.players,...r.pending].some(x=>x.name.toLocaleLowerCase('fr')===n.toLocaleLowerCase('fr')))throw fail(409,'Ce prénom est déjà utilisé.');const p=freshPlayer(n,code,t);if(!r.settings.approval&&b.key===r.inviteKey){r.players.push(p);assignTeams(r,t);repairLead(r,t)}else r.pending.push(p);return {token:p.token,state:view(r,p,origin,t)}});return json(out)}
