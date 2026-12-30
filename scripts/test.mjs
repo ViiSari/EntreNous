@@ -205,9 +205,42 @@ await act(B,'stop_game',{gameId:stopped},409);
 for(let i=0;i<s.game.total;i++){await act(B,'reveal');await act(B,'next')}
 assert.equal((await state(B)).phase,'finished');await act(B,'stop_game',{gameId:finalGame});assert.equal((await state(B)).phase,'lobby');
 console.log('OK : arrêt immédiat par le présentateur, toutes phases, scores conservés, TV et animations maintenues, auto en pause et actions périmées refusées.');
+const packs=JSON.parse(readFileSync(new URL('../packs-v095.json',import.meta.url)));
+const families={culture:['quiz','truefalse','estimate','riddle'],complicite:['who','sync','prefer','known'],bluff:['intruder','truth','alibi','rule'],creative:['mime','taboo','story','improv','invention','caption','telephone','draw']};
+for(const modes of Object.values(families))assert.equal(packs.filter(x=>modes.includes(x.mode)&&x.card.pack==='trash').length,50);
+for(const row of packs)stored[row.mode].push({id:crypto.randomUUID(),mode:row.mode,card:row.card,active:true,revision:0});
+const snapshots=()=>JSON.parse(db.prepare('select data from rooms where code=?').get(a.state.code).data).game.cards;
+assert.equal((await state(B)).settings.pack,'classic');
+await act(A,'settings',{settings:{pack:'trash'}},403);
+await act(B,'settings',{settings:{pack:'bogus'}},400);
+await act(B,'start',{game:'quiz',theme:'not-a-theme'},400);
+const themes=['histoire','geographie','sciences','sport','arts','pop','cuisine','insolite'];
+for(const pack of ['classic','trash','mixed']){
+ await act(B,'settings',{settings:{pack}});
+ for(const theme of [...themes,'all']){
+  s=await act(B,'start',{game:'quiz',theme});
+  assert.equal(s.game.theme,theme);assert.equal(s.game.pack,pack);
+  for(const card of snapshots()){assert.ok(pack==='mixed'||(card.pack||'classic')===pack);assert.ok(theme==='all'||(card.theme||'insolite')===theme);}
+  await act(B,'stop_game',{gameId:s.game.id});
+ }
+}
+await act(B,'settings',{settings:{pack:'trash'}});
+for(const type of Object.values(families).flat().filter(x=>x!=='rule'&&x!=='quiz')){
+ s=await act(B,'start',{game:type});
+ assert.ok(snapshots().every(c=>c.pack==='trash'),type);
+ if(type==='caption'){assert.ok(s.game.social.media.url);assert.ok(snapshots().every(c=>c.prompt));}
+ await act(B,'stop_game',{gameId:s.game.id});
+}
+await act(B,'settings',{settings:{pack:'classic'}});
+for(const type of ['who','truth','caption','mime','truefalse','estimate','riddle']){
+ s=await act(B,'start',{game:type});assert.ok(snapshots().every(c=>c.pack!=='trash'));await act(B,'stop_game',{gameId:s.game.id});
+}
+const tagged=await req('/api/admin/cards',{mode:'quiz',card:{q:'Test pack',a:['1','2','3','4'],c:0,theme:'sport',pack:'trash'},active:true},null,201,admin);assert.equal(tagged.card.card.pack,'trash');assert.equal(tagged.card.card.theme,'sport');
+await req('/api/admin/cards',{mode:'quiz',card:{q:'Test pack',a:['1','2','3','4'],c:0,theme:'bogus',pack:'trash'},active:true},null,400,admin);
+console.log('OK : 200 cartes Trash réparties par famille, 64 nouvelles cartes classiques, filtres quiz et packs validés, protection du pack classique et administration.');
 await act(B,'tv_disable');
 console.log('OK : 14 nouveaux jeux, tous les cycles, dessins, rôle privé, résultats TV et autorisations.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.4');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.4'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.5');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.5'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.

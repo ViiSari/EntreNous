@@ -8,7 +8,8 @@
       "Un aigle"
     ],
     "c": 1,
-    "ex": "Le lion symbolise la marque depuis le XIXe siècle."
+    "ex": "Le lion symbolise la marque depuis le XIXe siècle.",
+    "theme": "insolite"
   },
   {
     "q": "Combien de faces possède un dé classique ?",
@@ -19,7 +20,8 @@
       "12"
     ],
     "c": 1,
-    "ex": "Un dé classique possède six faces."
+    "ex": "Un dé classique possède six faces.",
+    "theme": "insolite"
   },
   {
     "q": "Quelle planète est surnommée la planète rouge ?",
@@ -30,7 +32,8 @@
       "Mercure"
     ],
     "c": 2,
-    "ex": "Les oxydes de fer donnent cette couleur à Mars."
+    "ex": "Les oxydes de fer donnent cette couleur à Mars.",
+    "theme": "sciences"
   },
   {
     "q": "Quelle ville accueille la tour de Pise ?",
@@ -41,7 +44,8 @@
       "Pise"
     ],
     "c": 3,
-    "ex": "Elle est située dans la ville italienne de Pise."
+    "ex": "Elle est située dans la ville italienne de Pise.",
+    "theme": "geographie"
   },
   {
     "q": "Quel instrument possède généralement 88 touches ?",
@@ -52,7 +56,8 @@
       "Un violon"
     ],
     "c": 0,
-    "ex": "Un piano moderne possède habituellement 88 touches."
+    "ex": "Un piano moderne possède habituellement 88 touches.",
+    "theme": "arts"
   },
   {
     "q": "Dans quel pays trouve-t-on la ville de Bruges ?",
@@ -63,7 +68,8 @@
       "Allemagne"
     ],
     "c": 1,
-    "ex": "Bruges est une ville belge."
+    "ex": "Bruges est une ville belge.",
+    "theme": "geographie"
   },
   {
     "q": "Combien de joueurs une équipe de football aligne-t-elle au début d'un match classique ?",
@@ -74,7 +80,8 @@
       "15"
     ],
     "c": 2,
-    "ex": "Onze joueurs, gardien inclus."
+    "ex": "Onze joueurs, gardien inclus.",
+    "theme": "sport"
   },
   {
     "q": "Quel fruit est utilisé pour fabriquer le cidre classique ?",
@@ -85,7 +92,8 @@
       "Prune"
     ],
     "c": 1,
-    "ex": "Le cidre classique est obtenu par fermentation du jus de pomme."
+    "ex": "Le cidre classique est obtenu par fermentation du jus de pomme.",
+    "theme": "cuisine"
   },
   {
     "q": "Quel est le plus grand océan de la Terre ?",
@@ -96,7 +104,8 @@
       "Pacifique"
     ],
     "c": 3,
-    "ex": "Le Pacifique est le plus vaste des océans."
+    "ex": "Le Pacifique est le plus vaste des océans.",
+    "theme": "geographie"
   },
   {
     "q": "Quel écrivain a créé le personnage d'Arsène Lupin ?",
@@ -107,7 +116,8 @@
       "Alexandre Dumas"
     ],
     "c": 1,
-    "ex": "Maurice Leblanc est le créateur du gentleman cambrioleur."
+    "ex": "Maurice Leblanc est le créateur du gentleman cambrioleur.",
+    "theme": "arts"
   },
   {
     "q": "Quelle est la capitale du Portugal ?",
@@ -118,7 +128,8 @@
       "Séville"
     ],
     "c": 2,
-    "ex": "Lisbonne est la capitale du Portugal."
+    "ex": "Lisbonne est la capitale du Portugal.",
+    "theme": "geographie"
   },
   {
     "q": "Quel insecte produit du miel ?",
@@ -129,7 +140,8 @@
       "L'abeille"
     ],
     "c": 3,
-    "ex": "Les abeilles domestiques produisent du miel."
+    "ex": "Les abeilles domestiques produisent du miel.",
+    "theme": "sciences"
   },
   {
     "q": "Dans quel sport utilise-t-on un volant ?",
@@ -140,7 +152,8 @@
       "Basket-ball"
     ],
     "c": 1,
-    "ex": "Le badminton se joue avec un volant."
+    "ex": "Le badminton se joue avec un volant.",
+    "theme": "sport"
   },
   {
     "q": "Quelle couleur obtient-on en mélangeant de la peinture bleue et jaune ?",
@@ -151,7 +164,8 @@
       "Rouge"
     ],
     "c": 2,
-    "ex": "Le mélange donne généralement du vert."
+    "ex": "Le mélange donne généralement du vert.",
+    "theme": "arts"
   },
   {
     "q": "Quel personnage de conte perd une chaussure au bal ?",
@@ -162,7 +176,8 @@
       "Belle"
     ],
     "c": 0,
-    "ex": "Cendrillon quitte le bal en perdant sa chaussure."
+    "ex": "Cendrillon quitte le bal en perdant sa chaussure.",
+    "theme": "arts"
   },
   {
     "q": "Combien de minutes dure une heure et demie ?",
@@ -173,7 +188,8 @@
       "120"
     ],
     "c": 2,
-    "ex": "60 + 30 = 90 minutes."
+    "ex": "60 + 30 = 90 minutes.",
+    "theme": "insolite"
   },
   {
     "q": "Quel est le plus grand mammifère vivant ?",
@@ -184,7 +200,8 @@
       "Orque"
     ],
     "c": 1,
-    "ex": "La baleine bleue est le plus grand animal vivant."
+    "ex": "La baleine bleue est le plus grand animal vivant.",
+    "theme": "sciences"
   },
   {
     "q": "Dans quel pays se situe le Machu Picchu ?",
@@ -195,7 +212,8 @@
       "Brésil"
     ],
     "c": 2,
-    "ex": ""
+    "ex": "",
+    "theme": "geographie"
   },
   {
     "q": "Combien de côtés possède un hexagone ?",
@@ -206,7 +224,8 @@
       "8"
     ],
     "c": 1,
-    "ex": ""
+    "ex": "",
+    "theme": "insolite"
   },
   {
     "q": "Quel gaz les plantes absorbent-elles notamment pour la photosynthèse ?",
@@ -217,7 +236,8 @@
       "Hydrogène"
     ],
     "c": 1,
-    "ex": ""
+    "ex": "",
+    "theme": "sciences"
   },
   {
     "q": "Quel est le symbole chimique de l'eau ?",
@@ -228,7 +248,8 @@
       "H₂O"
     ],
     "c": 3,
-    "ex": ""
+    "ex": "",
+    "theme": "sciences"
   },
   {
     "q": "Quel sport se pratique sur un tatami ?",
@@ -239,7 +260,8 @@
       "Curling"
     ],
     "c": 1,
-    "ex": ""
+    "ex": "",
+    "theme": "sport"
   },
   {
     "q": "Quelle capitale est traversée par la Tamise ?",
@@ -250,7 +272,8 @@
       "Rome"
     ],
     "c": 0,
-    "ex": ""
+    "ex": "",
+    "theme": "geographie"
   },
   {
     "q": "Quelle matière première sert à produire le chocolat ?",
@@ -261,7 +284,8 @@
       "Le blé"
     ],
     "c": 1,
-    "ex": ""
+    "ex": "",
+    "theme": "cuisine"
   },
   {
     "q": "Quel animal est un amphibien ?",
@@ -272,7 +296,8 @@
       "Pigeon"
     ],
     "c": 1,
-    "ex": ""
+    "ex": "",
+    "theme": "sciences"
   },
   {
     "q": "Quel continent abrite le Sahara ?",
@@ -283,7 +308,8 @@
       "Océanie"
     ],
     "c": 2,
-    "ex": ""
+    "ex": "",
+    "theme": "geographie"
   },
   {
     "q": "Quelle est la première saison de l'année civile en France métropolitaine ?",
@@ -294,7 +320,8 @@
       "Hiver"
     ],
     "c": 3,
-    "ex": ""
+    "ex": "",
+    "theme": "insolite"
   },
   {
     "q": "Quel instrument possède des cordes frottées par un archet ?",
@@ -305,7 +332,8 @@
       "Harmonica"
     ],
     "c": 1,
-    "ex": ""
+    "ex": "",
+    "theme": "arts"
   },
   {
     "q": "Quelle forme a un ballon de rugby classique ?",
@@ -316,7 +344,8 @@
       "Plate"
     ],
     "c": 1,
-    "ex": ""
+    "ex": "",
+    "theme": "sport"
   },
   {
     "q": "Combien de lettres comporte l'alphabet français standard ?",
@@ -327,7 +356,8 @@
       "27"
     ],
     "c": 2,
-    "ex": ""
+    "ex": "",
+    "theme": "insolite"
   },
   {
     "q": "Quelle est la monnaie officielle du Japon ?",
@@ -338,7 +368,8 @@
       "Roupie"
     ],
     "c": 0,
-    "ex": ""
+    "ex": "",
+    "theme": "geographie"
   },
   {
     "q": "Quel animal a une trompe ?",
@@ -349,6 +380,7 @@
       "Zèbre"
     ],
     "c": 1,
-    "ex": ""
+    "ex": "",
+    "theme": "sciences"
   }
 ]

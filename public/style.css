@@ -13,3 +13,5 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #50415e;border-ra
 [hidden]{display:none!important}
 
 .game-stop-bar{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:10;display:flex;justify-content:flex-end;margin:0 0 12px;pointer-events:none}.game-stop-bar .stop-game{pointer-events:auto;background:var(--panel);color:var(--red);border:1px solid #94565e;box-shadow:0 3px 12px #100b1855;min-height:44px}
+
+.game-filters{display:grid;gap:10px;margin:12px 0}.game-filters select{width:100%}.game-filters p{margin:0}

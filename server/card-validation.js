@@ -1,7 +1,16 @@
 // Shared card protocol for the editor and server. All values are rebuilt, never spread from input.
 const text=(s,n)=>{if(typeof s!=='string')throw Error('Texte invalide.');const v=s.trim();if(!v||v.length>n)throw Error('Texte vide ou trop long (maximum '+n+').');return v};
 const optional=(s,n)=>s==null||s===''?'':text(s,n);
+const QUIZ_THEMES={histoire:'Histoire',geographie:'Géographie',sciences:'Sciences et nature',sport:'Sport',arts:'Arts et littérature',pop:'Cinéma, séries et pop culture',cuisine:'Cuisine et gastronomie',insolite:'Insolite et divers'};
+const PACK_LABELS={classic:'Classique',trash:'Trash',mixed:'Mélangé'};
 function validateCard(type,raw){
+ const card=validateCardContent(type,raw);
+ if(raw.pack!==undefined){if(!['classic','trash'].includes(raw.pack))throw Error('Pack invalide.');card.pack=raw.pack;}
+ if(type==='quiz'&&raw.theme!==undefined){if(!Object.hasOwn(QUIZ_THEMES,raw.theme))throw Error('Thème de quiz invalide.');card.theme=raw.theme;}
+ if(type==='caption'&&raw.prompt!=null&&raw.prompt!=='')card.prompt=text(raw.prompt,240);
+ return card;
+}
+function validateCardContent(type,raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Carte invalide.');
  if(type==='quiz'||type==='riddle'){
   if(!Array.isArray(raw.a)||raw.a.length!==4||!Number.isInteger(raw.c)||raw.c<0||raw.c>3)throw Error('Quatre réponses et une bonne réponse sont nécessaires.');

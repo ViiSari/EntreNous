@@ -115,3 +115,9 @@ Test UI optionnel : installer Playwright et Chromium, puis `node scripts/test-fo
 
 ### v0.9.4 — Arrêt du jeu à tout moment
 Le présentateur dispose d'un bouton « Arrêter le jeu » pendant la manche, à l'intermanche et en fin de jeu. Après confirmation, tous les participants reviennent au salon et la TV revient à l'écran d'attente (ou conserve l'animation intermanche en cours). Les scores acquis, le QR, le code, les participants et les animations de soirée sont conservés. La manche inachevée n'attribue pas de points supplémentaires. L'enchaînement automatique des jeux est mis en pause pour permettre au présentateur de choisir la suite.
+
+### v0.9.5 — Packs de cartes et quiz thématiques
+- 200 nouvelles cartes Trash : 50 par famille (culture générale, complicité, bluff et déduction, créativité) ; humour cru et situations gênantes, sans modifier la collection classique.
+- Ambiance du salon : Classique (par défaut), Trash ou Mélangé. Le présentateur choisit depuis le salon. Filtrage côté serveur, y compris pour l'animateur automatique. Les animations intermanches (missions, votes, défis) gardent leur banque classique ; Devine la règle reste libre.
+- Quiz : huit thèmes et Toutes les catégories. 64 nouvelles questions classiques, 40 questions Trash thématiques et classement des 32 questions initiales. Vrai/faux, juste nombre et devinettes conservent leurs formats indépendants. Si un filtre contient moins de cartes que le nombre de manches choisi, la partie utilise uniquement les cartes disponibles, sans doublons.
+- Administration : choix du pack et du thème du quiz dans chaque fiche. Les cinq nouvelles cartes de meilleure légende réutilisent des images existantes avec des consignes trash distinctes, modifiables depuis l'administration.
