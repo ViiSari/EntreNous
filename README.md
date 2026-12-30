@@ -108,3 +108,7 @@ Les 168 nouvelles cartes (12 par jeu) sont dans la banque globale Supabase, modi
 
 ### v0.9.2 — Meilleure légende visuelle
 Douze images originales embarquées, affichées sur chaque téléphone et la TV pendant la proposition, le vote et le résultat. L’administration globale permet de remplacer ou d’ajouter une carte (JPG, PNG, WebP, MP4 ou WebM, 6 Mio maximum). Pour les clips : 5 à 15 secondes en MP4 H.264 recommandées, lecture en boucle et sans son par défaut. Les imports sont stockés dans un bucket Supabase privé ; les URL signées sont délivrées aux clients autorisés pour la partie ou à l’administrateur. Aucun nouvel APK nécessaire.
+
+### v0.9.3 — Correction de la saisie mobile
+Les formulaires de connexion au salon, de réglages et de tous les jeux conservent leurs champs DOM pendant les mises à jour réseau. Le champ actif, le curseur et la composition clavier ne sont plus recréés. Une vraie transition de manche ou d'étape remplace le formulaire afin de respecter les nouveaux droits et consignes. Mise à jour web uniquement ; aucune migration Supabase ni reconstruction de l'APK.
+Test UI optionnel : installer Playwright et Chromium, puis `node scripts/test-focus.mjs` (ou définir `CHROMIUM_PATH`).
