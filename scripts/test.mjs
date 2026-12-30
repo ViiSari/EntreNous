@@ -180,9 +180,34 @@ timeOffset+=31000;s=await state(B);assert.equal(s.phase,'reveal');assert.match(s
 await act(B,'next');roles=await roleStates();assert.equal(new Set([investigatorTokens[0],newInvestigator[0],tokens.find((_,i)=>roles[i].game.social.role==='investigator')]).size,3);
 const thirdInvestigator=tokens.find((_,i)=>roles[i].game.social.role==='investigator'),thirdTable=tokens.find((_,i)=>roles[i].game.social.role==='table');await ruleCall(thirdTable,'rule_set',{text:'Secret tiers Z9PRIVATE',duration:60});assert.ok(!JSON.stringify(await state(thirdInvestigator)).includes('Z9PRIVATE'));if(thirdInvestigator===B)assert.equal((await state(B)).game.social.secret,null);await ruleCall(B,'rule_cancel');assert.equal((await state(B)).game.social.result.title,'Manche annulée');await act(B,'lobby');stored.rule=formerRuleBank;
 console.log('OK : Devine la règle physique, groupes tournants, règle libre, secret même animateur/TV, délai choisi, départ manuel et expiration.');
+// Stop a game from any phase, without resetting the room, scores or TV.
+const beforeStop=await state(B),scoresBeforeStop=beforeStop.players.map(x=>[x.id,x.score]);
+s=await act(B,'start',{game:'quiz'});const stopped=s.game.id,oldRound=stopped+':0';
+await act(A,'stop_game',{gameId:stopped},403);
+await act(B,'stop_game',{gameId:'stale'},409);
+await act(A,'answer',{answer:0});
+await act(B,'party_auto',{value:true});
+await act(B,'party_start',{event:'ranking'});
+s=await act(B,'stop_game',{gameId:stopped});assert.equal(s.phase,'lobby');assert.equal(s.game,null);assert.equal(s.party.auto,false);assert.equal(s.party.stageAt,null);assert.deepEqual(s.players.map(x=>[x.id,x.score]),scoresBeforeStop);assert.equal(s.code,beforeStop.code);assert.equal(s.inviteKey,beforeStop.inviteKey);
+assert.equal((await state(A)).phase,'lobby');assert.equal((await getTV()).game,null);
+await req('/api/action',{type:'answer',round:oldRound,answer:0},A,409);
+s=await state(B);assert.equal(s.party.event.type,'ranking');await act(B,'party_dismiss',{event:s.party.event.id});
+timeOffset+=12000;assert.equal((await state(B)).phase,'lobby');await state(A);await state(C);
+s=await act(B,'start',{game:'caption'});const captionId=s.game.id;
+await submitSocial(A,'Une légende non terminée');await act(B,'stop_game',{gameId:captionId});assert.equal((await state(A)).game,null);assert.equal((await getTV()).phase,'lobby');
+s=await act(B,'start',{game:'rule'});const ruleId=s.game.id;await act(B,'stop_game',{gameId:ruleId});assert.equal((await state(C)).game,null);
+s=await act(B,'start',{game:'mime'});const mimeId=s.game.id;await act(B,'judge',{success:true});const revealedScore=(await state(B)).players.map(x=>[x.id,x.score]);
+await act(B,'party_start',{event:'vote'});s=await state(B);const eventId=s.party.event.id;
+s=await act(B,'stop_game',{gameId:mimeId});assert.equal(s.phase,'lobby');assert.equal(s.party.event.id,eventId);assert.deepEqual(s.players.map(x=>[x.id,x.score]),revealedScore);assert.equal((await getTV()).event.id,eventId);
+await act(B,'party_close_vote',{event:eventId});await act(B,'party_dismiss',{event:eventId});
+s=await act(B,'start',{game:'estimate'});const finalGame=s.game.id;
+await act(B,'stop_game',{gameId:stopped},409);
+for(let i=0;i<s.game.total;i++){await act(B,'reveal');await act(B,'next')}
+assert.equal((await state(B)).phase,'finished');await act(B,'stop_game',{gameId:finalGame});assert.equal((await state(B)).phase,'lobby');
+console.log('OK : arrêt immédiat par le présentateur, toutes phases, scores conservés, TV et animations maintenues, auto en pause et actions périmées refusées.');
 await act(B,'tv_disable');
 console.log('OK : 14 nouveaux jeux, tous les cycles, dessins, rôle privé, résultats TV et autorisations.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.2');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.3'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.4');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.4'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.

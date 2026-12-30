@@ -61,6 +61,13 @@ async function action(r,p,b,t,env){
  case 'judge':roundGuard(r,b);if(r.phase!=='question'||!isActing(g.type))throw fail(409,'Manche déjà terminée.');if(p.id!==g.actor&&p.id!==r.lead)throw fail(403,'Seul le joueur actif ou le présentateur peut valider.');{
  const expired=g.deadline&&t>=g.deadline;g.outcome=b.success===true&&!expired?'success':'pass';const actor=r.players.find(x=>x.id===g.actor);if(actor&&g.outcome==='success')grant(r,actor,100);r.phase='reveal';g.revealedAt=t;break}
  case 'next':leader(r,p);interludeGuard(r);roundGuard(r,b);if(r.phase!=='reveal')throw fail(409,'Termine d’abord la manche.');if(g.index+1>=g.order.length){r.phase='finished';partyState(r).stageAt=t+10000;}else{g.index++;openRound(r,t);}break;
+ case 'stop_game':{
+  leader(r,p);if(!g||r.phase==='lobby'||b.gameId!==g.id)throw fail(409,'Ce jeu n’est plus en cours.');
+  // Stop the game only, not the room or independent party events. Disable
+  // automatic game chaining until the presenter explicitly restarts it.
+  r.phase='lobby';r.game=null;const ps=partyState(r);ps.auto=false;ps.stageAt=null;
+  return {};
+ }
  case 'lobby':leader(r,p);interludeGuard(r);if(r.phase==='question')throw fail(409,'Termine d’abord la manche.');r.phase='lobby';r.game=null;partyState(r).stageAt=t+8000;break;
  case 'leave':r.players=r.players.filter(x=>x.id!==p.id);if(!r.players.length)return {remove:true};repairLead(r,t);return {left:true};
  default:throw fail(400,'Action inconnue.');
@@ -69,7 +76,7 @@ async function action(r,p,b,t,env){
 export default {async fetch(req,env){try{
  const url=new URL(req.url),path=url.pathname.replace(/^\/(functions\/v1\/)?entre-nous(?=\/|$)/,''),t=now(),origin=env.WEB_ORIGIN||url.origin;if(req.headers.get('origin')&&req.headers.get('origin')!==origin)throw fail(403,'Origine non autorisée.');
  if(path.startsWith('/api/admin/'))return await adminRoute(req,env,path,url,origin,t);
- if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.9.2',backend:'supabase',database:'ok'});}
+ if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.9.4',backend:'supabase',database:'ok'});}
  if(req.method==='GET'&&path==='/api/qr'){const code=url.searchParams.get('room'),key=url.searchParams.get('key');if(!/^\d{4}$/.test(code))throw fail(400,'Code invalide.');return qrResponse(origin+'/?room='+code+(/^[0-9a-f]{48}$/.test(key||'')?'&key='+key:''))}
  if(req.method==='POST'&&path==='/api/tv/pair'){
   const b=await jsonBody(req),code=String(b.code||''),pin=String(b.pin||'');await rate(env,req,'tv-pair',t);

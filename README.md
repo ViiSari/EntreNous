@@ -112,3 +112,6 @@ Douze images originales embarquées, affichées sur chaque téléphone et la TV 
 ### v0.9.3 — Correction de la saisie mobile
 Les formulaires de connexion au salon, de réglages et de tous les jeux conservent leurs champs DOM pendant les mises à jour réseau. Le champ actif, le curseur et la composition clavier ne sont plus recréés. Une vraie transition de manche ou d'étape remplace le formulaire afin de respecter les nouveaux droits et consignes. Mise à jour web uniquement ; aucune migration Supabase ni reconstruction de l'APK.
 Test UI optionnel : installer Playwright et Chromium, puis `node scripts/test-focus.mjs` (ou définir `CHROMIUM_PATH`).
+
+### v0.9.4 — Arrêt du jeu à tout moment
+Le présentateur dispose d'un bouton « Arrêter le jeu » pendant la manche, à l'intermanche et en fin de jeu. Après confirmation, tous les participants reviennent au salon et la TV revient à l'écran d'attente (ou conserve l'animation intermanche en cours). Les scores acquis, le QR, le code, les participants et les animations de soirée sont conservés. La manche inachevée n'attribue pas de points supplémentaires. L'enchaînement automatique des jeux est mis en pause pour permettre au présentateur de choisir la suite.

@@ -11,3 +11,5 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid #50415e;border-ra
 
 .caption-media{margin:12px auto;width:100%;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:16px;background:#100e18}.caption-media img,.caption-media video{display:block;width:100%;max-height:44vh;object-fit:contain;aspect-ratio:auto}.admin-card .caption-media img,.admin-card .caption-media video{max-height:130px}
 [hidden]{display:none!important}
+
+.game-stop-bar{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:10;display:flex;justify-content:flex-end;margin:0 0 12px;pointer-events:none}.game-stop-bar .stop-game{pointer-events:auto;background:var(--panel);color:var(--red);border:1px solid #94565e;box-shadow:0 3px 12px #100b1855;min-height:44px}
