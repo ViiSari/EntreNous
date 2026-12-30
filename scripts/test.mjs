@@ -6,6 +6,8 @@ const stored=Object.fromEntries(Object.entries(seed).map(([m,cards])=>[m,cards.m
 const originalNow=Date.now;let timeOffset=0;Date.now=()=>originalNow()+timeOffset;
 
 const env={WEB_ORIGIN:origin,DB:{
+ async uploadCaption(path,bytes,mime){assert.ok(bytes.length>=12);assert.equal(mime,'video/mp4');this.captionPath=path},
+ async signCaption(path){if(path!==this.captionPath)throw Error('missing');return 'https://storage.example/'+path},
  async getCards(m){return stored[m].filter(x=>x.active)},
  async listCards(m){return stored[m]},
  async addCard(m,card,active=true){const row={id:crypto.randomUUID(),mode:m,card,active,revision:0};stored[m].push(row);return row},
@@ -59,6 +61,17 @@ await act(B,'start',{game:'quiz',source:'mixed',custom:[]},400);
 await req('/api/admin/cards?mode=quiz',undefined,B,401);
 await req('/api/admin/cards?mode=quiz',undefined,null,403,'bad-token-abcdefghijklmnop');
 const admin='good-token-abcdefghijklmnop';
+const mp4=new Uint8Array([0,0,0,24,102,116,121,112,105,115,111,109,0,0,0,0]);
+async function uploadMedia(token,mime,body,expected){const r=await worker.fetch(new Request('https://backend.example/functions/v1/entre-nous/api/admin/caption-media',{method:'POST',headers:{origin,authorization:'Bearer '+token,'content-type':mime},body}),env);assert.equal(r.status,expected,await r.clone().text());return r.json();}
+await uploadMedia('bad-token-abcdefghijklmnop','video/mp4',mp4,403);
+await uploadMedia(admin,'video/mp4',new Uint8Array(20),400);
+await uploadMedia(admin,'image/svg+xml',mp4,400);
+const upload=await uploadMedia(admin,'video/mp4',mp4,201);assert.match(upload.media.path,/^[a-f0-9]{48}\.mp4$/);assert.equal(upload.media.kind,'video');
+await req('/api/admin/cards',{mode:'caption',card:{text:'Test',media:{kind:'image',source:'builtin',path:'../../x'}},active:true},null,400,admin);
+await req('/api/admin/cards',{mode:'caption',card:{text:'Sans média'},active:true},null,400,admin);
+const addedVideo=await req('/api/admin/cards',{mode:'caption',card:{text:'Vidéo de test',media:upload.media},active:true},null,201,admin);
+assert.equal((await req('/api/admin/cards?mode=caption',undefined,null,200,admin)).cards.find(x=>x.id===addedVideo.card.id).preview,upload.preview);
+
 const saved=await req('/api/admin/cards',{mode:'quiz',card:customQuiz,active:true},null,201,admin);assert.equal(saved.card.card.q,customQuiz.q);
 await req('/api/admin/cards',{mode:'quiz',card:{...customQuiz,c:9}},null,400,admin);
 const oldQuiz=stored.quiz;stored.quiz=[saved.card];
@@ -113,6 +126,7 @@ for(const mode of Object.keys(JSON.parse(readFileSync(new URL('../social.json',i
  let n=0;
  while((await state(B)).phase==='question'){
   assert.ok(++n<=40,mode+' stuck');const all=await Promise.all(tokens.map(state)),g=all[0].game,step=g.social.step,stage=g.social.stage,sv=(await getTV()).game.social;
+  if(mode==='caption'){assert.ok(g.social.media);assert.deepEqual(sv.media,g.social.media);assert.ok(all.every(x=>x.game.social.media.url===sv.media.url));}
   assert.equal(sv.secret,null,mode);assert.equal(sv.previous,null,mode);assert.equal(sv.canSubmit,false,mode);
   if(['intruder','draw','rule','alibi'].includes(mode))assert.ok(all.some(x=>x.game.social.secret),mode);
   if(mode==='intruder'&&stage==='clue')assert.equal(new Set(all.map(x=>x.game.social.secret)).size,2);
@@ -129,9 +143,11 @@ for(const mode of Object.keys(JSON.parse(readFileSync(new URL('../social.json',i
   const after=await state(B);if(after.phase==='question'&&after.game.social.step===step)await act(B,'social_advance',{step});
  }
  s=await state(B);assert.ok(s.game.social.result,mode);assert.equal((await getTV()).game.social.result.title,s.game.social.result.title);
+ if(mode==='caption')assert.deepEqual((await getTV()).game.social.media,s.game.social.media);
  if(mode==='telephone'){assert.equal(s.game.social.result.chains.length,3);assert.ok(s.game.social.result.chains.every(x=>x.length===4));}
  await act(B,'lobby');
 }
+const captionBank=stored.caption;stored.caption=[addedVideo.card];s=await act(B,'start',{game:'caption'});assert.equal(s.game.social.media.kind,'video');assert.equal(s.game.social.media.url,upload.preview);assert.deepEqual((await getTV()).game.social.media,s.game.social.media);for(let j=0;j<4&&(await state(B)).phase==='question';j++){const v=await state(B);await act(B,'social_advance',{step:v.game.social.step})}await act(B,'lobby');stored.caption=captionBank;
 // New physical Devine la règle: no card dependency, no deadline until all return, private group permissions.
 const formerRuleBank=stored.rule;stored.rule=[];s=await act(B,'start',{game:'rule'});
 const roleStates=()=>Promise.all(tokens.map(state));
@@ -166,7 +182,7 @@ const thirdInvestigator=tokens.find((_,i)=>roles[i].game.social.role==='investig
 console.log('OK : Devine la règle physique, groupes tournants, règle libre, secret même animateur/TV, délai choisi, départ manuel et expiration.');
 await act(B,'tv_disable');
 console.log('OK : 14 nouveaux jeux, tous les cycles, dessins, rôle privé, résultats TV et autorisations.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.1');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.1'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.2');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.2'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.

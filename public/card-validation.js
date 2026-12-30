@@ -20,6 +20,17 @@ function validateCard(type,raw){
  if(type==='draw')return {word:text(raw.word,100)};
  if(type==='rule')return {text:text(raw.text,240),rule:text(raw.rule,240)};
  if(type==='alibi')return {text:text(raw.text,240),q:text(raw.q,240)};
- if(['truth','story','improv','invention','caption','telephone'].includes(type))return {text:text(raw.text,240)};
+ if(type==='caption'){
+  const caption={text:text(raw.text,240)};
+  if(raw.media!=null){
+   const m=raw.media;
+   if(!m||typeof m!=='object'||!['builtin','upload'].includes(m.source)||!['image','video'].includes(m.kind)||typeof m.path!=='string')throw Error('Média invalide.');
+   const ok=m.source==='builtin'?/^caption-(0[1-9]|1[0-2])\.webp$/.test(m.path)&&m.kind==='image':/^[a-f0-9]{48}\.(jpg|png|webp|mp4|webm)$/.test(m.path)&&((m.kind==='video')===/\.(mp4|webm)$/.test(m.path));
+   if(!ok)throw Error('Fichier média non autorisé.');
+   caption.media={kind:m.kind,source:m.source,path:m.path};
+  }
+  return caption;
+ }
+ if(['truth','story','improv','invention','telephone'].includes(type))return {text:text(raw.text,240)};
  throw Error('Mode inconnu.');
 }

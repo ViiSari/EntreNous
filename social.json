@@ -525,40 +525,100 @@
   ],
   "caption": [
     {
-      "text": "🐈 📦 👑 — Un chat couronné dans un carton."
+      "text": "🐈 📦 👑 — Un chat couronné dans un carton.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-01.webp"
+      }
     },
     {
-      "text": "🐧 🌴 ☀️ — Un pingouin en vacances au soleil."
+      "text": "🐧 🌴 ☀️ — Un pingouin en vacances au soleil.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-02.webp"
+      }
     },
     {
-      "text": "🦖 ☕ 📱 — Un dinosaure au café avec son téléphone."
+      "text": "🦖 ☕ 📱 — Un dinosaure au café avec son téléphone.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-03.webp"
+      }
     },
     {
-      "text": "🐸 🎩 🚪 — Une grenouille élégante devant une porte."
+      "text": "🐸 🎩 🚪 — Une grenouille élégante devant une porte.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-04.webp"
+      }
     },
     {
-      "text": "👻 🛒 🥕 — Un fantôme fait ses courses."
+      "text": "👻 🛒 🥕 — Un fantôme fait ses courses.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-05.webp"
+      }
     },
     {
-      "text": "🤖 🌷 💌 — Un robot offre une fleur."
+      "text": "🤖 🌷 💌 — Un robot offre une fleur.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-06.webp"
+      }
     },
     {
-      "text": "🐕 🕶️ 🚗 — Un chien en lunettes de soleil dans une voiture."
+      "text": "🐕 🕶️ 🚗 — Un chien en lunettes de soleil dans une voiture.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-07.webp"
+      }
     },
     {
-      "text": "🐙 🎹 🎶 — Une pieuvre joue du piano."
+      "text": "🐙 🎹 🎶 — Une pieuvre joue du piano.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-08.webp"
+      }
     },
     {
-      "text": "🦉 🧁 🕯️ — Un hibou devant un gâteau."
+      "text": "🦉 🧁 🕯️ — Un hibou devant un gâteau.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-09.webp"
+      }
     },
     {
-      "text": "🐌 🏁 🏎️ — Un escargot sur une piste de course."
+      "text": "🐌 🏁 🏎️ — Un escargot sur une piste de course.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-10.webp"
+      }
     },
     {
-      "text": "🦊 📚 🔦 — Un renard lit en cachette."
+      "text": "🦊 📚 🔦 — Un renard lit en cachette.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-11.webp"
+      }
     },
     {
-      "text": "🐢 🎒 🗺️ — Une tortue part à l’aventure."
+      "text": "🐢 🎒 🗺️ — Une tortue part à l’aventure.",
+      "media": {
+        "kind": "image",
+        "source": "builtin",
+        "path": "caption-12.webp"
+      }
     }
   ],
   "telephone": [

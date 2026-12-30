@@ -1278,7 +1278,18 @@ function validateCard(type,raw){
  if(type==='draw')return {word:text(raw.word,100)};
  if(type==='rule')return {text:text(raw.text,240),rule:text(raw.rule,240)};
  if(type==='alibi')return {text:text(raw.text,240),q:text(raw.q,240)};
- if(['truth','story','improv','invention','caption','telephone'].includes(type))return {text:text(raw.text,240)};
+ if(type==='caption'){
+  const caption={text:text(raw.text,240)};
+  if(raw.media!=null){
+   const m=raw.media;
+   if(!m||typeof m!=='object'||!['builtin','upload'].includes(m.source)||!['image','video'].includes(m.kind)||typeof m.path!=='string')throw Error('Média invalide.');
+   const ok=m.source==='builtin'?/^caption-(0[1-9]|1[0-2])\.webp$/.test(m.path)&&m.kind==='image':/^[a-f0-9]{48}\.(jpg|png|webp|mp4|webm)$/.test(m.path)&&((m.kind==='video')===/\.(mp4|webm)$/.test(m.path));
+   if(!ok)throw Error('Fichier média non autorisé.');
+   caption.media={kind:m.kind,source:m.source,path:m.path};
+  }
+  return caption;
+ }
+ if(['truth','story','improv','invention','telephone'].includes(type))return {text:text(raw.text,240)};
  throw Error('Mode inconnu.');
 }
 
@@ -1390,7 +1401,7 @@ function socialView(r,p,t){const g=r.game,s=g.social;if(g.type==='rule'&&s.ruleM
  case 'alibi':title=s.stage==='prep'?'Les suspects préparent leur alibi':s.stage==='alibiAnswer'?q.q:'Les alibis sont-ils cohérents ?';hint=s.pair.map(id=>person(r,id)).join(' et ');if(!tv&&s.pair.includes(p.id)&&!reveal)secret=q.text;if(s.stage==='alibiVote'){clues=s.clues;options=s.options;}break;
  case 'story':title='À '+person(r,s.storyOrder[s.storyIndex]||s.actor)+' de poursuivre l’histoire';if(can)previous=s.history.at(-1)?.value||q.text;break;
  case 'improv':title=q.text;hint='À '+s.pair.map(id=>person(r,id)).join(' et ')+' de jouer !';options=s.options;break;
- case 'invention':case 'caption':options=s.options;hint=s.stage==='text'?'Propose une réponse créative.':'Vote pour ta proposition préférée.';break;
+ case 'invention':case 'caption':options=s.options;hint=s.stage==='text'?'Propose une réponse créative.':'Vote pour ta proposition préférée.';if(g.type==='caption'&&q.mediaUrl){title='Meilleure légende';hint=s.stage==='text'?'Invente une légende pour cette scène.':'Vote pour ta légende préférée.';}break;
  case 'telephone':title=s.stage==='chainDraw'?'Dessine la phrase en secret':'Décris le dessin en secret';if(can&&!reveal){const i=(s.ids.indexOf(p.id)-s.chainTurn+s.ids.length)%s.ids.length;previous=s.chains[i]?.items.at(-1)}break;
  case 'draw':title=person(r,s.actor)+' dessine !';if(actor&&!reveal)secret=q.word;drawing=s.drawing;hint='Trouve le mot dessiné.';break;
  case 'rule':title='Devine la règle cachée';hint=q.text;if(actor&&!reveal)secret=q.rule;options=s.stage==='ruleJudge'&&actor?s.options:[];if(actor&&s.stage==='ruleJudge')options=[...options,{id:'none',label:'Aucune bonne réponse'}];break;
@@ -1399,7 +1410,7 @@ function socialView(r,p,t){const g=r.game,s=g.social;if(g.type==='rule'&&s.ruleM
  if(g.type==='known'&&s.stage==='secret'&&!actor)options=[];if(g.type==='rule'&&tv)options=[];
  if(s.stage==='creativeVote'&&!tv)options=options.filter(o=>o.author!==p.id);
  const visibleOptions=options.map(o=>({id:o.id,label:o.label}));
- return {stage:s.stage,step:s.step,title,hint,secret:tv?null:secret,previous:tv?null:previous,options:visibleOptions,clues,drawing,result:reveal?s.result:null,canSubmit:can,submitted:Object.hasOwn(s.entries,p.id),actor,received:Object.keys(s.entries).length,expected:s.eligible.length};
+ return {stage:s.stage,step:s.step,title,hint,...(g.type==='caption'&&q.mediaUrl?{media:{kind:q.media.kind,url:q.mediaUrl,alt:q.text}}:{}),secret:tv?null:secret,previous:tv?null:previous,options:visibleOptions,clues,drawing,result:reveal?s.result:null,canSubmit:can,submitted:Object.hasOwn(s.entries,p.id),actor,received:Object.keys(s.entries).length,expected:s.eligible.length};
 }
 
 const PARTY_MODES=['mission','vote','challenge'];
@@ -1461,12 +1472,17 @@ async function partyTick(r,env,t){const p=partyState(r);let changed=false;const 
 
 const ADMIN_MODES=[...GAME_SEQUENCE,...Object.keys(SOCIAL_NAMES),...PARTY_MODES];
 async function guardAdmin(req,env){const auth=req.headers.get('authorization')||'';if(!/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(auth))throw fail(401,'Connexion administrateur requise.');const user=await env.DB.authUser(auth.slice(7));if(!user?.email||!user.email_confirmed_at||user.is_anonymous||!await env.DB.isAdmin(user.email))throw fail(403,'Accès administrateur refusé.');return user}
+const CAPTION_MIMES={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'};
+function validMediaBytes(bytes,mime){const ascii=(a,b)=>String.fromCharCode(...bytes.slice(a,b));return mime==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:mime==='image/png'?bytes[0]===137&&ascii(1,4)==='PNG':mime==='image/webp'?ascii(0,4)==='RIFF'&&ascii(8,12)==='WEBP':mime==='video/mp4'?ascii(4,8)==='ftyp':mime==='video/webm'?bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3:false}
+async function captionURL(env,media){if(media.source==='builtin')return '/caption-media/'+media.path;return env.DB.signCaption(media.path)}
+async function captionUpload(req,env,t){await rate(env,req,'caption-upload',t);const mime=(req.headers.get('content-type')||'').split(';')[0];if(!Object.hasOwn(CAPTION_MIMES,mime))throw fail(400,'Formats autorisés : JPG, PNG, WebP, MP4 et WebM.');const max=6*1024*1024,len=Number(req.headers.get('content-length')||0);if(len>max)throw fail(413,'Le fichier doit faire au maximum 6 Mo.');const chunks=[];let total=0;const reader=req.body?.getReader();if(!reader)throw fail(400,'Fichier absent.');while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>max){await reader.cancel();throw fail(413,'Le fichier doit faire au maximum 6 Mo.');}chunks.push(value)}const bytes=new Uint8Array(total);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}if(total<12||!validMediaBytes(bytes,mime))throw fail(400,'Le contenu du fichier ne correspond pas au format annoncé.');const media={kind:mime.startsWith('video/')?'video':'image',source:'upload',path:random()+'.'+CAPTION_MIMES[mime]};await env.DB.uploadCaption(media.path,bytes,mime);return json({media,preview:await env.DB.signCaption(media.path,3600)},201)}
 async function adminRoute(req,env,path,url,origin,t){
  if(req.method==='POST'&&path==='/api/admin/magic'){const b=await jsonBody(req),email=String(b.email||'').trim().toLowerCase();if(email.length>254||!await env.DB.isAdmin(email))throw fail(403,'Accès administrateur refusé.');await rate(env,req,'admin-login',t);if(!await env.DB.sendMagic(email,origin+'/admin.html'))throw fail(429,'Envoi impossible. Vérifie la configuration Auth ou réessaie plus tard.');return json({ok:true})}
  await guardAdmin(req,env);
- if(req.method==='GET'&&path==='/api/admin/cards'){const mode=url.searchParams.get('mode');if(!ADMIN_MODES.includes(mode))throw fail(400,'Mode inconnu.');return json({cards:await env.DB.listCards(mode)})}
+ if(req.method==='POST'&&path==='/api/admin/caption-media')return captionUpload(req,env,t);
+ if(req.method==='GET'&&path==='/api/admin/cards'){const mode=url.searchParams.get('mode');if(!ADMIN_MODES.includes(mode))throw fail(400,'Mode inconnu.');const cards=await env.DB.listCards(mode);if(mode==='caption')for(const row of cards){if(row.card.media)try{row.preview=await captionURL(env,validateCard(mode,row.card).media)}catch{}}return json({cards})}
  if(req.method==='POST'&&path==='/api/admin/cards'){const b=await jsonBody(req);if(!ADMIN_MODES.includes(b.mode))throw fail(400,'Mode inconnu.');let card;try{card=validateCard(b.mode,b.card)}catch(e){throw fail(400,e.message)}
- if(b.id===undefined){if((await env.DB.listCards(b.mode)).length>=500)throw fail(409,'Limite de 500 cartes par mode.');return json({card:await env.DB.addCard(b.mode,card,b.active!==false)},201)}
+ if(b.mode==='caption'&&card.media?.source==='upload'){try{await env.DB.signCaption(card.media.path,60)}catch{throw fail(400,'Média introuvable.')}}if(b.mode==='caption'&&b.active!==false&&!card.media)throw fail(400,'Ajoute une image ou une courte vidéo.');if(b.id===undefined){if((await env.DB.listCards(b.mode)).length>=500)throw fail(409,'Limite de 500 cartes par mode.');return json({card:await env.DB.addCard(b.mode,card,b.active!==false)},201)}
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id)||!Number.isSafeInteger(b.revision)||b.revision<0||typeof b.active!=='boolean')throw fail(400,'Carte ou révision invalide.');const existing=(await env.DB.listCards(b.mode)).find(x=>x.id===b.id);if(!existing)throw fail(404,'Carte introuvable dans ce mode.');const updated=await env.DB.updateCard(b.id,b.revision,card,b.active);if(!updated)throw fail(409,'Cette carte a changé. Recharge les données.');return json({card:updated})}
  throw fail(404,'Page introuvable.');
 }
@@ -1489,6 +1505,7 @@ const current=r=>r.game?(r.game.cards||BANKS[r.game.type])[r.game.order[r.game.i
 function openRound(r,t){const g=r.game;g.answers={};g.eligible=r.players.filter(p=>online(p,t)).map(p=>p.id);g.deadline=(r.settings.timer||partyState(r).auto)?t+(r.settings.timer||45)*1000:null;g.outcome=null;g.revealedAt=null;g.winners=[];g.actor=null;if(isActing(g.type)){const rotation=g.rotation.filter(id=>g.eligible.includes(id));g.actor=rotation.length?rotation[g.index%rotation.length]:g.eligible[0];}r.phase='question';if(isSocial(g.type))socialOpen(r,t)}
 function grant(r,p,pts){p.score+=pts;if(r.settings.teams&&p.team!==null)r.teamScores[p.team]=(r.teamScores[p.team]||0)+pts}
 async function startGame(r,type,t,env){if(!GAME_SEQUENCE.includes(type)&&!isSocial(type))throw fail(400,'Jeu inconnu.');const active=r.players.filter(p=>online(p,t));if((isActing(type)||isSocial(type))&&active.length<(SOCIAL_MIN[type]||2))throw fail(409,'Il faut au moins '+(SOCIAL_MIN[type]||2)+' participants pour ce jeu.');const bank=type==='rule'?Array.from({length:r.settings.rounds},()=>({card:{text:'Règle libre choisie par la table'}})):await getBank(env,type);if(!bank.length)throw fail(409,'Aucune carte active pour ce jeu.');const allCards=shuffle(bank.map(x=>x.card)),selected=allCards.slice(0,r.settings.rounds);
+ if(type==='caption'){for(const card of selected)if(card.media){try{card.mediaUrl=await captionURL(env,card.media)}catch{throw fail(409,'Un média de la banque est indisponible.')}}}
  assignTeams(r,t);r.game={id:random().slice(0,12),type,index:0,cards:selected,...(type==='rule'?{ruleFormat:2,ruleDuration:120}:{}),...(type==='telephone'?{telephonePrompts:allCards.slice(0,30).map(c=>c.text)}:{}),order:selected.map((_,i)=>i),rotation:type==='rule'?shuffle(active.map(p=>p.id)):active.map(p=>p.id),answers:{},eligible:[],actor:null,deadline:null,outcome:null};openRound(r,t)}
 function scoreRound(r,t){const g=r.game;if(g.type==='estimate'){const answered=r.players.filter(x=>Object.hasOwn(g.answers,x.id));const min=Math.min(...answered.map(x=>Math.abs(g.answers[x.id]-current(r).c)));g.winners=answered.filter(x=>Math.abs(Math.abs(g.answers[x.id]-current(r).c)-min)<=1e-9).map(x=>x.id);for(const x of answered)if(g.winners.includes(x.id))grant(r,x,100)}else for(const x of r.players)if(g.answers[x.id]===current(r).c)grant(r,x,100);r.phase='reveal';g.revealedAt=t}
 function leader(r,p){if(r.lead!==p.id)throw fail(403,'Seul le présentateur peut faire cela.')}
@@ -1541,7 +1558,7 @@ async function action(r,p,b,t,env){
 export default {async fetch(req,env){try{
  const url=new URL(req.url),path=url.pathname.replace(/^\/(functions\/v1\/)?entre-nous(?=\/|$)/,''),t=now(),origin=env.WEB_ORIGIN||url.origin;if(req.headers.get('origin')&&req.headers.get('origin')!==origin)throw fail(403,'Origine non autorisée.');
  if(path.startsWith('/api/admin/'))return await adminRoute(req,env,path,url,origin,t);
- if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.9.1',backend:'supabase',database:'ok'});}
+ if(req.method==='GET'&&path==='/api/health'){await env.DB.ping();return json({ok:true,version:'0.9.2',backend:'supabase',database:'ok'});}
  if(req.method==='GET'&&path==='/api/qr'){const code=url.searchParams.get('room'),key=url.searchParams.get('key');if(!/^\d{4}$/.test(code))throw fail(400,'Code invalide.');return qrResponse(origin+'/?room='+code+(/^[0-9a-f]{48}$/.test(key||'')?'&key='+key:''))}
  if(req.method==='POST'&&path==='/api/tv/pair'){
   const b=await jsonBody(req),code=String(b.code||''),pin=String(b.pin||'');await rate(env,req,'tv-pair',t);

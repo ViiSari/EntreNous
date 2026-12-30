@@ -105,3 +105,6 @@ Les 168 nouvelles cartes (12 par jeu) sont dans la banque globale Supabase, modi
 
 ### v0.9.1 — Devine la règle repensé
 À partir de trois joueurs : les groupes tournent à chaque manche. Les enquêteurs s'éloignent réellement ; la table choisit une règle libre à voix basse et un temps de recherche de 30 secondes à 5 minutes. Un membre de la table enregistre la règle, rappelle les enquêteurs, puis lance manuellement le chronomètre. Les questions et hypothèses se font à voix haute ; la table confirme la réussite. Le groupe gagnant reçoit 100 points par membre. La règle reste inaccessible aux enquêteurs (même animateur) et à la TV jusqu'à la fin. Les anciennes cartes de ce mode sont conservées en base, mais ne sont plus utilisées par les nouvelles parties.
+
+### v0.9.2 — Meilleure légende visuelle
+Douze images originales embarquées, affichées sur chaque téléphone et la TV pendant la proposition, le vote et le résultat. L’administration globale permet de remplacer ou d’ajouter une carte (JPG, PNG, WebP, MP4 ou WebM, 6 Mio maximum). Pour les clips : 5 à 15 secondes en MP4 H.264 recommandées, lecture en boucle et sans son par défaut. Les imports sont stockés dans un bucket Supabase privé ; les URL signées sont délivrées aux clients autorisés pour la partie ou à l’administrateur. Aucun nouvel APK nécessaire.

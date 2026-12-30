@@ -2,7 +2,7 @@
 const socialMeta={
  who:['👥','Qui de nous ?','Désignez anonymement un participant'],sync:['🤝','Même longueur d’onde','Trouvez des réponses communes'],prefer:['⚖️','Tu préfères ?','Choisissez entre deux situations'],known:['❤️','Me connais-tu vraiment ?','Devinez le choix d’un proche'],
  intruder:['🕵️','L’Intrus','Débusquez le mot différent · 3+'],truth:['🤥','Vérité ou mensonge','Croyez-vous cette anecdote ?'],alibi:['🔎','Alibi','Deux suspects, un interrogatoire · 3+'],rule:['🔐','Devine la règle','La table invente une règle, les enquêteurs la devinent · 3+'],
- story:['📖','Histoire collective','Inventez ensemble une histoire'],improv:['🎭','Improvisation','Jouez une scène à deux'],invention:['💡','Invention probable','Imaginez un objet original'],caption:['😂','Meilleure légende','Inventez une légende pour une scène'],telephone:['✏️','Téléphone dessiné','Dessinez, décrivez, redessinez · 3+'],draw:['🎨','Dessin mystère','Dessinez et devinez en direct']
+ story:['📖','Histoire collective','Inventez ensemble une histoire'],improv:['🎭','Improvisation','Jouez une scène à deux'],invention:['💡','Invention probable','Imaginez un objet original'],caption:['😂','Meilleure légende','Inventez une légende pour une photo ou vidéo'],telephone:['✏️','Téléphone dessiné','Dessinez, décrivez, redessinez · 3+'],draw:['🎨','Dessin mystère','Dessinez et devinez en direct']
 };
 const categories=[['culture','Culture générale',['quiz','truefalse','estimate','riddle']],['complicite','Complicité',['who','sync','prefer','known']],['bluff','Bluff et déduction',['intruder','truth','alibi','rule']],['creative','Créativité',['mime','taboo','story','improv','invention','caption','telephone','draw']]];
 let selectedCategory='culture',socialDraft={key:'',text:'',truth:'true',drawing:[]},pointer=null,drawSending=false;
@@ -26,6 +26,7 @@ function ruleGame(g){const s=g.social,key=g.id+':'+g.number+':'+s.step;
 }
 function socialGame(g){if(g.social.ruleGame)return ruleGame(g);const s=g.social,key=g.id+':'+g.number+':'+s.step;if(socialDraft.key!==key){socialDraft={key,text:'',truth:'true',drawing:s.actor&&g.type==='draw'?(s.drawing||[]):[]};pointer=null}
  let h='<section class="panel question">'+progress(g)+timer(g)+'<h2>'+esc(s.title)+'</h2>'+(s.hint?'<p class="muted">'+esc(s.hint)+'</p>':'');
+ if(s.media)h+=captionMediaHTML(s.media);
  if(state.phase==='reveal'){return h+socialResult(s.result)+(host()?'<button class="full" data-do="next" '+(interrupted()?'disabled':'')+'>'+(g.number===g.total?'Terminer le jeu':'Manche suivante')+'</button>':'')+'</section>'}
  if(s.secret)h+='<div class="word-card"><div class="label">Secret · garde-le pour toi</div><h2>'+esc(s.secret)+'</h2></div>';
  if(s.previous){if(typeof s.previous==='string')h+='<div class="notice">'+esc(s.previous)+'</div>';else if(s.previous.kind==='drawing')h+=socialCanvas(s.previous.value);else h+='<div class="notice">'+esc(s.previous.value)+'</div>'}
