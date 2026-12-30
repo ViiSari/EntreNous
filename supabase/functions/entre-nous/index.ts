@@ -2,7 +2,7 @@ import game from './bundle.js';
 import {SupabaseRepository} from './postgrest.js';
 import {WEB_ORIGIN} from './origin.js';
 const origin=WEB_ORIGIN;
-const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'x-room-token,content-type,apikey','Vary':'Origin','Access-Control-Max-Age':'600'};
+const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'x-room-token,content-type,apikey,authorization','Vary':'Origin','Access-Control-Max-Age':'600'};
 Deno.serve(async req=>{
   const requested=req.headers.get('origin');
   if(requested&&requested!==origin)return new Response('Origine non autorisée',{status:403});

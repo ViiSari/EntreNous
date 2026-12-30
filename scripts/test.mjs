@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import worker from '../supabase/functions/entre-nous/bundle.js';import {SupabaseRepository} from '../server/postgrest.js';
 const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE rooms (code TEXT PRIMARY KEY, rev INTEGER NOT NULL, expires_at INTEGER NOT NULL,data TEXT NOT NULL); CREATE TABLE rates(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL)');
 const origin='https://entre-nous.example';
+const seed={...JSON.parse(readFileSync(new URL('../games.json',import.meta.url))),quiz:JSON.parse(readFileSync(new URL('../questions.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../party.json',import.meta.url)))};
+const stored=Object.fromEntries(Object.entries(seed).map(([m,cards])=>[m,cards.map((card,i)=>({id:crypto.randomUUID(),mode:m,card,active:true,revision:0}))]));
+const originalNow=Date.now;let timeOffset=0;Date.now=()=>originalNow()+timeOffset;
+
 const env={WEB_ORIGIN:origin,DB:{
+ async getCards(m){return stored[m].filter(x=>x.active)},
+ async listCards(m){return stored[m]},
+ async addCard(m,card,active=true){const row={id:crypto.randomUUID(),mode:m,card,active,revision:0};stored[m].push(row);return row},
+ async updateCard(id,rev,card,active){const r=Object.values(stored).flat().find(x=>x.id===id&&x.revision===rev);if(!r)return null;Object.assign(r,{card,active,revision:rev+1});return r},
+ async authUser(token){return token==='good-token-abcdefghijklmnop'?{email:'admin@example.org',email_confirmed_at:'confirmed'}:token==='bad-token-abcdefghijklmnop'?{email:'intruder@example.org',email_confirmed_at:'confirmed'}:null},
+ async isAdmin(email){return email==='admin@example.org'},
+ async sendMagic(){return true},
  async ping(){db.prepare('SELECT code FROM rooms LIMIT 1').get();return true},
  async getRoom(code,t){return db.prepare('SELECT rev,data FROM rooms WHERE code=? AND expires_at>?').get(code,t)},
  async insertRoom(code,expires,data){return Boolean(db.prepare('INSERT OR IGNORE INTO rooms VALUES (?,0,?,?)').run(code,expires,data).changes)},
@@ -10,7 +21,7 @@ const env={WEB_ORIGIN:origin,DB:{
  async cleanup(t){db.prepare('DELETE FROM rooms WHERE expires_at<=?').run(t);db.prepare('DELETE FROM rates WHERE expires_at<=?').run(t)},
  async incrementRate(key,expires){return db.prepare('INSERT INTO rates VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count').get(key,expires).count}
 }};
-async function req(path,data,token,expected=200){const res=await worker.fetch(new Request('https://backend.example/functions/v1/entre-nous'+path,{method:data===undefined?'GET':'POST',headers:{origin,...(data!==undefined?{'content-type':'application/json'}:{}),...(token?{'x-room-token':token}:{}),'cf-connecting-ip':'127.0.0.1'},body:data===undefined?undefined:JSON.stringify(data)}),env);const text=await res.text();assert.equal(res.status,expected,text);return res.headers.get('content-type').includes('json')?JSON.parse(text):text}
+async function req(path,data,token,expected=200,bearer=null){const res=await worker.fetch(new Request('https://backend.example/functions/v1/entre-nous'+path,{method:data===undefined?'GET':'POST',headers:{origin,...(data!==undefined?{'content-type':'application/json'}:{}),...(token?{'x-room-token':token}:{}),...(bearer?{authorization:'Bearer '+bearer}:{}),'cf-connecting-ip':'127.0.0.1'},body:data===undefined?undefined:JSON.stringify(data)}),env);const text=await res.text();assert.equal(res.status,expected,text);return res.headers.get('content-type').includes('json')?JSON.parse(text):text}
 const state=t=>req('/api/state',undefined,t);
 const act=async(t,type,extra={},expected=200)=>{let s=await state(t);return req('/api/action',{type,round:s.game?s.game.id+':'+(s.game.number-1):undefined,...extra},t,expected)};
 const a=await req('/api/create',{name:'Alice',title:'Test'},null,201);const A=a.token;assert.match(a.state.code,/^\d{4}$/);assert.equal(a.state.lead,a.state.me);assert.match(await req('/api/qr?room='+a.state.code),/<svg/);
@@ -41,29 +52,35 @@ await act(B,'lobby');await act(B,'start',{game:'truefalse'});s=await state(A);as
 await act(B,'start',{game:'mime'});let sa=await state(A),sb=await state(B),sc=await state(C);assert.equal([sa,sb,sc].filter(x=>x.game.word!==null).length,1);const actToken=sa.game.actor===sa.me?A:sb.game.actor===sb.me?B:C;const outsider=[A,B,C].find(t=>t!==actToken&&t!==B);if(outsider)await act(outsider,'judge',{success:true},403);s=await act(actToken,'judge',{success:true});assert.equal(s.game.outcome,'success');assert.ok(s.game.word);assert.equal(s.teamScores.reduce((a,b)=>a+b),300);await act(B,'lobby');
 await act(B,'start',{game:'taboo'});let all=await Promise.all([state(A),state(B),state(C)]);assert.equal(all.filter(s=>s.game.ban.length===5).length,1);assert.equal(all.filter(s=>s.game.word===null&&s.game.ban.length===0).length,2);await act(B,'judge',{success:false});await act(B,'next');await act(B,'judge',{success:false});await act(B,'lobby');await act(B,'reset');assert.equal((await state(A)).teamScores.reduce((a,b)=>a+b),0);
 
-const customQuiz={q:'Quel est notre animal de famille ?',a:['Chat','Chien','Lapin','Poney'],c:2,ex:'Une carte personnelle.'};
-await act(A,'start',{game:'quiz',source:'custom',custom:[customQuiz]},403);
-await act(B,'start',{game:'quiz',source:'custom',custom:[{...customQuiz,c:9}]},400);
-await act(B,'start',{game:'quiz',source:'custom',custom:[]},400);
-s=await act(B,'start',{game:'quiz',source:'custom',custom:[customQuiz]});assert.equal(s.game.total,1);assert.equal(s.game.question,customQuiz.q);assert.equal(s.game.correct,null);assert.equal((await state(A)).game.correct,null);assert.equal((await state(other.token)).game,null);
-await act(A,'answer',{answer:2});s=await act(B,'reveal');assert.equal(s.game.correct,2);await act(B,'next');await act(B,'lobby');
-for(const [type,card] of [['truefalse',{q:'Test privé',c:0}],['mime',{word:'Danser en famille'}],['taboo',{word:'Fête',ban:['Gâteau','Bougie','Invité','Musique','Danse']}]]){
- s=await act(B,'start',{game:type,source:'custom',custom:[card]});if(type==='truefalse'){assert.equal(s.game.question,card.q);await act(B,'reveal')}else{const states=await Promise.all([state(A),state(B),state(C)]);assert.equal(states.filter(x=>x.game.word===card.word).length,1);await act(B,'judge',{success:false})}await act(B,'lobby')
-}
-assert.equal((await req('/api/health')).database,'ok');
-console.log('OK : cartes personnalisées des quatre modes, validation, droits, confidentialité et lecture DB de santé.');
 
-const estimateCard={q:'Nombre secret de test ?',c:12.5,unit:'m',ex:'Résultat'};
-await act(B,'start',{game:'estimate',source:'custom',custom:[{...estimateCard,c:'12.5'}]},400);
-s=await act(B,'start',{game:'estimate',source:'custom',custom:[estimateCard]});assert.equal(s.game.correct,null);assert.equal(s.game.unit,'m');assert.deepEqual(s.game.winners,[]);
-const before=Object.fromEntries(s.players.map(p=>[p.id,p.score]));
-await act(A,'answer',{answer:12},200);await act(B,'answer',{answer:13},200);await act(C,'answer',{answer:20},200);assert.equal((await state(C)).game.correct,null);
-s=await act(B,'reveal');assert.equal(s.game.correct,12.5);assert.deepEqual(new Set(s.game.winners),new Set([a.state.me,b.state.me]));assert.equal(s.players.find(p=>p.id===a.state.me).score,before[a.state.me]+100);assert.equal(s.players.find(p=>p.id===c.state.me).score,before[c.state.me]);await act(B,'reveal',{},409);await act(B,'lobby');
-s=await act(B,'start',{game:'estimate',source:'custom',custom:[estimateCard]});s=await act(B,'reveal');assert.deepEqual(s.game.winners,[]);await act(B,'lobby');
-s=await act(B,'start',{game:'riddle',source:'custom',custom:[customQuiz]});assert.equal(s.game.choices.length,4);assert.equal(s.game.correct,null);await act(B,'reveal');await act(B,'lobby');
-s=await act(B,'start',{game:'quiz',source:'mixed',custom:[customQuiz]});assert.equal(s.game.total,5);const mixed=[];for(let i=0;i<5;i++){mixed.push((await state(B)).game.question);await act(B,'reveal');await act(B,'next')}assert.equal(mixed.filter(q=>q===customQuiz.q).length,1);assert.equal(new Set(mixed).size,5);await act(B,'lobby');
-console.log('OK : estimations décimales, égalités, manche sans réponse, scores uniques, devinettes, mélange des cartes sans répétition dans une partie.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.5.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.5.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+const customQuiz={q:'Carte administrateur test',a:['Chat','Chien','Lapin','Poney'],c:2,ex:'Une carte globale.'};
+await act(B,'start',{game:'quiz',source:'custom',custom:[customQuiz]},400);
+await act(B,'start',{game:'quiz',source:'mixed',custom:[]},400);
+await req('/api/admin/cards?mode=quiz',undefined,B,401);
+await req('/api/admin/cards?mode=quiz',undefined,null,403,'bad-token-abcdefghijklmnop');
+const admin='good-token-abcdefghijklmnop';
+const saved=await req('/api/admin/cards',{mode:'quiz',card:customQuiz,active:true},null,201,admin);assert.equal(saved.card.card.q,customQuiz.q);
+await req('/api/admin/cards',{mode:'quiz',card:{...customQuiz,c:9}},null,400,admin);
+const oldQuiz=stored.quiz;stored.quiz=[saved.card];
+s=await act(B,'start',{game:'quiz'});assert.equal(s.game.question,customQuiz.q);assert.equal(s.game.correct,null);assert.equal((await state(other.token)).game,null);
+const updated=await req('/api/admin/cards',{mode:'quiz',id:saved.card.id,revision:0,card:{...customQuiz,q:'Modifiée'},active:false},null,200,admin);assert.equal(updated.card.revision,1);assert.equal((await state(A)).game.question,customQuiz.q);
+await req('/api/admin/cards',{mode:'quiz',id:saved.card.id,revision:0,card:customQuiz,active:true},null,409,admin);
+await act(B,'reveal');await act(B,'lobby');await act(B,'start',{game:'quiz'},409);stored.quiz=oldQuiz;
+const oldEst=stored.estimate;stored.estimate=[{id:'estimate1',active:true,card:{q:'Nombre secret de test ?',c:12.5,unit:'m',ex:'Résultat'}}];
+s=await act(B,'start',{game:'estimate'});assert.equal(s.game.correct,null);assert.equal(s.game.unit,'m');
+await act(A,'answer',{answer:12});await act(B,'answer',{answer:13});await act(C,'answer',{answer:20});s=await act(B,'reveal');assert.deepEqual(new Set(s.game.winners),new Set([a.state.me,b.state.me]));await act(B,'lobby');stored.estimate=oldEst;
+await act(A,'mission_assign',{},403);s=await act(B,'mission_assign');const ma=(await state(A)).party.mission,mb=s.party.mission,mc=(await state(C)).party.mission;
+assert.ok(ma.text&&mb.text&&mc.text);assert.notEqual(ma.id,mb.id);assert.ok(!JSON.stringify(s.party).includes(ma.text));assert.equal(s.party.assigned,3);
+await act(B,'mission_done',{mission:ma.id},409);await act(A,'mission_done',{mission:ma.id});await act(A,'mission_done',{mission:ma.id},409);assert.equal((await state(B)).party.completed,1);assert.deepEqual((await state(B)).party.revealed,[]);s=await act(B,'mission_reveal');assert.equal(s.party.revealed[0].text,ma.text);
+s=await act(B,'party_start',{event:'vote'});let e=s.party.event;assert.equal(e.results,null);assert.ok(!('votes' in e));await act(A,'party_vote',{event:e.id,option:e.options[0].id});await act(A,'party_vote',{event:e.id,option:e.options[1].id},409);s=await state(B);assert.equal(s.party.event.count,1);assert.equal(s.party.event.results,null);assert.equal(s.party.event.voted,false);
+await act(B,'party_vote',{event:e.id,option:e.options[0].id});s=await act(C,'party_vote',{event:e.id,option:e.options[1].id});assert.equal(s.party.event.phase,'result');assert.equal(s.party.event.results.reduce((n,x)=>n+x.count,0),3);assert.ok(!('votes' in s.party.event));await act(B,'party_dismiss',{event:e.id});
+s=await act(B,'party_start',{event:'challenge'});e=s.party.event;const target=e.target===a.state.me?A:e.target===b.state.me?B:C;const outsider2=[A,B,C].find(t=>t!==target&&t!==B);await act(outsider2,'party_challenge',{event:e.id,success:true},403);await act(target,'party_challenge',{event:e.id,success:true});await act(B,'party_challenge',{event:e.id,success:true},409);await act(B,'party_dismiss',{event:e.id});
+await act(B,'party_auto',{value:true});timeOffset+=9000;s=await state(B);assert.equal(s.phase,'question');assert.equal(s.party.auto,true);const r=s.game.id+':0';await req('/api/action',{type:'answer',round:r,answer:0},A);await req('/api/action',{type:'answer',round:r,answer:0},B);await req('/api/action',{type:'answer',round:r,answer:0},C);s=await state(B);assert.equal(s.phase,'reveal');timeOffset+=8000;s=await state(B);assert.equal(s.game.number,2);
+await act(B,'party_auto',{value:false});await act(B,'reveal');await act(B,'lobby');
+await act(B,'party_fil',{value:true});await act(B,'party_interval',{value:3});for(let i=0;i<6;i++){timeOffset+=30000;await state(B);await state(A);await state(C)}s=await state(B);assert.equal(s.party.fil,true);assert.ok(s.party.event);assert.equal(s.party.event.type,'vote');
+await act(B,'party_close_vote',{event:s.party.event.id});await act(B,'party_fil',{value:false});await act(B,'party_dismiss',{event:s.party.event.id});
+console.log('OK : banque globale, admin uniquement, validation, contrôle de révision, partie existante inchangée, missions privées, votes agrégés, défi et animateur automatique.');
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.7.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.7.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.

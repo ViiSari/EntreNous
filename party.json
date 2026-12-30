@@ -1,0 +1,44 @@
+{
+  "mission":[
+    {"text":"Fais rire quelqu’un sans lui parler de ta mission."},
+    {"text":"Glisse le mot « ananas » naturellement dans une conversation."},
+    {"text":"Fais un compliment sincère à deux personnes."},
+    {"text":"Fais deviner un animal à quelqu’un sans prononcer son nom."},
+    {"text":"Réussis à faire applaudir quelqu’un pour une raison amusante."},
+    {"text":"Fais raconter à quelqu’un un souvenir heureux."},
+    {"text":"Place le mot « licorne » dans une phrase crédible."},
+    {"text":"Fais dire « excellente idée » à quelqu’un."},
+    {"text":"Propose un toast à une bonne nouvelle."},
+    {"text":"Fais sourire une personne qui n’a pas encore parlé pendant la partie."},
+    {"text":"Apprends un petit fait étonnant sur un autre joueur."},
+    {"text":"Fais deviner un objet de la pièce avec trois indices."}
+  ],
+  "vote":[
+    {"q":"Quelle activité choisirais-tu pour la prochaine réunion ?","kind":"choices","a":["Jeux de société","Balade","Repas à thème","Soirée cinéma"]},
+    {"q":"Qui serait le meilleur guide pour un voyage improvisé ?","kind":"players"},
+    {"q":"Quel super-pouvoir serait le plus pratique ?","kind":"choices","a":["Téléportation","Voler","Parler aux animaux","Invisibilité"]},
+    {"q":"Qui ferait le meilleur présentateur d’un jeu télévisé ?","kind":"players"},
+    {"q":"Quel univers choisirais-tu pour une aventure ?","kind":"choices","a":["Forêt enchantée","Espace","Île mystérieuse","Château"]},
+    {"q":"Qui gagnerait un concours de devinettes ?","kind":"players"},
+    {"q":"Quel dessert remporterait la soirée ?","kind":"choices","a":["Crêpes","Tarte","Glace","Mousse au chocolat"]},
+    {"q":"Qui serait le meilleur capitaine d’une expédition imaginaire ?","kind":"players"},
+    {"q":"Quelle invention serait la plus utile au quotidien ?","kind":"choices","a":["Robot ménager","Machine à souvenirs","Téléporteur","Traducteur universel"]},
+    {"q":"Quelle ambiance préfères-tu pour une soirée ?","kind":"choices","a":["Calme","Rires","Compétition amicale","Surprises"]},
+    {"q":"Qui serait le meilleur conteur d’histoires ?","kind":"players"},
+    {"q":"Quelle saison choisirais-tu pour des vacances ?","kind":"choices","a":["Printemps","Été","Automne","Hiver"]}
+  ],
+  "challenge":[
+    {"text":"Trouve cinq animaux commençant par des lettres différentes en 30 secondes."},
+    {"text":"Invente un slogan drôle pour cette soirée."},
+    {"text":"Mime trois émotions que les autres doivent deviner."},
+    {"text":"Raconte une histoire en utilisant les mots lune, chaussette et montagne."},
+    {"text":"Donne cinq prénoms commençant par la même lettre."},
+    {"text":"Fais deviner un objet de la pièce sans le nommer."},
+    {"text":"Invente un nom et un cri de ralliement pour l’équipe."},
+    {"text":"Cite cinq fruits en moins de 20 secondes."},
+    {"text":"Transforme un événement banal en titre de journal spectaculaire."},
+    {"text":"Fais le portrait imaginaire d’un super-héros du quotidien."},
+    {"text":"Trouve trois mots qui riment avec maison."},
+    {"text":"Décris un film imaginaire avec seulement trois mots."}
+  ]
+}
