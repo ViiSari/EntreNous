@@ -1,0 +1,18 @@
+.roulette-panel{width:100%;max-width:640px;margin:18px auto;padding:24px 12px;text-align:center;border:1px solid #ffffff24;border-radius:26px;background:radial-gradient(ellipse at 50% 32%,#9261c92b,transparent 70%),var(--panel,#28233a);overflow:hidden;box-shadow:0 12px 40px #0003;}
+.roulette-kicker{font-size:.77rem;letter-spacing:.18em;font-weight:800;color:var(--gold,var(--accent,#ffd18c))}
+.roulette-heading{font-size:clamp(1.35rem,5vw,2.4rem);margin:7px 0 24px;color:var(--text,var(--ink,#fff))}
+.roulette-wrap{position:relative;width:min(88%,360px);aspect-ratio:1;margin:0 auto 18px;isolation:isolate;container-type:inline-size}
+.roulette-wheel{position:absolute;inset:0;border:5px solid #f5d6a5;border-radius:50%;box-shadow:0 0 0 5px #34283f,0 8px 26px #0007;overflow:hidden;will-change:transform}
+.roulette-pointer{position:absolute;z-index:3;top:-12px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:36px solid #ffe2a8;filter:drop-shadow(0 3px 3px #0008)}
+.roulette-spoke{position:absolute;inset:0;transform:rotate(var(--segment));pointer-events:none}
+.roulette-spoke span{position:absolute;top:7%;left:50%;transform:translateX(-50%);display:block;width:28%;text-align:center;line-height:1.04;font-size:clamp(9px,4cqw,16px);font-weight:800;color:#fff;text-shadow:0 1px 3px #0009;overflow-wrap:normal}
+.roulette-hub{position:absolute;z-index:2;inset:39%;display:grid;place-items:center;background:radial-gradient(circle,#fff4d2,#c59b5e);color:#4a3250;border-radius:50%;border:3px solid #f9d99d;box-shadow:0 3px 10px #0008;font-size:clamp(1.2rem,7cqw,2rem)}
+.roulette-result{display:grid;gap:6px;margin:16px auto 0;padding:16px;border:1px solid #ffffff23;background:#0002;border-radius:16px}
+.roulette-result span,.roulette-wait{color:var(--muted,#d1c5db);font-size:.88rem}
+.roulette-result strong{font-size:clamp(1.4rem,5vw,2.5rem);color:var(--gold,var(--accent,#ffe0a6));line-height:1.12}
+.roulette-result p{margin:0;color:var(--text,var(--ink,#fff));font-size:.9rem}
+.roulette-cancel{margin:14px auto 0}
+.roulette-panel [hidden]{display:none!important}
+#screen .roulette-wrap{width:min(62vh,440px,80%)}
+#screen .roulette-panel{max-width:850px;margin:12px auto;padding:18px}
+@media(prefers-reduced-motion:reduce){.roulette-wheel{will-change:auto}}

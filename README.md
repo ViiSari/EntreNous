@@ -129,3 +129,9 @@ Le présentateur dispose d'un bouton « Arrêter le jeu » pendant la manche, à
 - Soirée personnalisée : durée, catégories, sélection de jeux, profil visuel, options et animations. Les règles générales (manches, équipes, pack) sont réglées dans le salon. L’automatisme reste pilotable par le présentateur.
 - Carnet de souvenirs : jusqu’à 20 résultats créatifs révélés (limite de taille), partage texte et export HTML avec dessins. À partager/exporter avant la fermeture du salon ; pas de stockage permanent de photos ou de vidéos personnelles.
 - Thèmes visuels distincts sur les téléphones et la TV. Les salons et l’administration restent privés, aucun nouvel APK requis pour la version WebView connectée.
+
+### v0.10.1 — Roulette synchronisée
+- La roulette accepte un salon à un seul joueur : quiz, vrai/faux, juste nombre ou devinettes (selon les cartes du pack). Les jeux sociaux sont filtrés selon leur minimum de participants.
+- Avant un jeu tiré au sort ou enchaîné par l'animateur automatique, le serveur réserve le jeu, diffuse une roulette commune, puis lance la première manche après la rotation de 5,5 s et l'annonce de 2,5 s. Le chrono de jeu ne démarre qu'après cette transition.
+- Le tirage s'affiche sur les téléphones et la TV. Le présentateur peut l'annuler, les autres départs sont bloqués pendant l'animation et les cartes restent privées jusqu'au lancement. Si le nombre de joueurs devient insuffisant, le tirage est annulé sans lancer de manche.
+- Le choix manuel d'un jeu précis reste direct.
