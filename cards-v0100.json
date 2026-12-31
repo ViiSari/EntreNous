@@ -1,0 +1,418 @@
+{
+  "author": [
+    {
+      "q": "Quel objet emporterais-tu sur une île déserte ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quelle serait ta devise personnelle ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quel métier aurais-tu rêvé de faire enfant ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quel talent inutile aimerais-tu avoir ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quelle invention manque à ton quotidien ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quelle est ta petite habitude secrète ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quel animal te ressemble le plus ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quel serait le titre de ton autobiographie ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quelle tradition inventerais-tu ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quel plat pourrais-tu manger toute ta vie ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quel endroit te fait rêver ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quel cadeau improbable aimerais-tu recevoir ?",
+      "pack": "classic"
+    },
+    {
+      "q": "Quelle excuse bidon as-tu déjà inventée ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quelle est ta pire maladresse en public ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quel serait ton surnom de toilettes publiques ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quel bruit gênant te fait rire à chaque fois ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quelle est ta pire manie à table ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quelle catastrophe culinaire pourrais-tu provoquer ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quel texto ne faudrait-il surtout pas envoyer à ton patron ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quelle serait ta pire phrase de drague ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quel mensonge ridicule racontais-tu enfant ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quel objet honteux cacherais-tu avant une visite ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Quelle est la pire chose à dire à un mariage ?",
+      "pack": "trash"
+    },
+    {
+      "q": "Comment nommerais-tu un parfum qui sent les chaussettes ?",
+      "pack": "trash"
+    }
+  ],
+  "ten": [
+    {
+      "text": "il ou elle applaudit quand l’avion atterrit.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle ne supporte pas les animaux.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle met trois réveils.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle parle à ses plantes.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle est toujours en retard.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle déteste tes séries préférées.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle range tout par ordre alphabétique.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle ne veut jamais voyager.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle chante pendant chaque repas.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle termine tes phrases.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle passe tous ses dimanches à bricoler.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle met le lait avant les céréales.",
+      "pack": "classic"
+    },
+    {
+      "text": "il ou elle rote après chaque gorgée.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle garde ses chaussettes sales sous le lit.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle ne tire jamais la chasse.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle raconte tous ses rendez-vous à sa mère.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle mange de l’ail avant chaque rendez-vous.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle renifle ses vêtements pour savoir s’ils sont propres.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle fait des blagues gênantes devant tes parents.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle mâche la bouche ouverte.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle appelle son ex pour choisir ses tenues.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle pique toujours la dernière frite.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle met son téléphone en haut-parleur aux toilettes.",
+      "pack": "trash"
+    },
+    {
+      "text": "il ou elle ne change jamais de brosse à dents.",
+      "pack": "trash"
+    }
+  ],
+  "court": [
+    {
+      "text": "Le pain au chocolat doit-il être renommé partout ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Les chats devraient-ils payer un loyer ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Le lundi devrait-il être supprimé ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Les chaussettes dépareillées sont-elles un crime de mode ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Les réveils ont-ils droit à des vacances ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Les pizzas rondes devraient-elles être livrées en boîte ronde ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Faut-il interdire les spoilers à vie ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Les adultes devraient-ils avoir droit à la sieste obligatoire ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Le dernier biscuit appartient-il à la personne qui le voit ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Faut-il donner un permis de passage aux escargots ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Les plantes d’intérieur ont-elles le droit de se plaindre ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Les télécommandes disparues sont-elles une conspiration ?",
+      "pack": "classic"
+    },
+    {
+      "text": "Péter dans un ascenseur devrait-il être puni d’une amende ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Le rot après le repas est-il une forme de compliment ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Faut-il confisquer les chaussettes malodorantes ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Les gens qui laissent un rouleau de papier toilette vide sont-ils des criminels ?",
+      "pack": "trash"
+    },
+    {
+      "text": "La dernière frite volée mérite-t-elle un procès ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Les faux rires devraient-ils être taxés ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Un mensonge pour éviter une soirée est-il légitime ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Les ronfleurs doivent-ils payer un supplément hôtel ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Peut-on licencier un réveil qui sonne trop tôt ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Les gourmands qui lèchent la cuillère doivent-ils partager ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Les adeptes du message vocal de dix minutes doivent-ils être condamnés ?",
+      "pack": "trash"
+    },
+    {
+      "text": "Les slips troués devraient-ils recevoir une pension de retraite ?",
+      "pack": "trash"
+    }
+  ],
+  "reverse": [
+    {
+      "number": 7,
+      "ex": "Combien de jours dans une semaine ?",
+      "pack": "classic"
+    },
+    {
+      "number": 12,
+      "ex": "Combien de mois dans une année ?",
+      "pack": "classic"
+    },
+    {
+      "number": 24,
+      "ex": "Combien d’heures dans une journée ?",
+      "pack": "classic"
+    },
+    {
+      "number": 60,
+      "ex": "Combien de secondes dans une minute ?",
+      "pack": "classic"
+    },
+    {
+      "number": 5,
+      "ex": "Combien de doigts sur une main humaine ?",
+      "pack": "classic"
+    },
+    {
+      "number": 8,
+      "ex": "Combien de pattes a une araignée ?",
+      "pack": "classic"
+    },
+    {
+      "number": 100,
+      "ex": "Combien de centimes dans un euro ?",
+      "pack": "classic"
+    },
+    {
+      "number": 0,
+      "ex": "",
+      "pack": "classic"
+    },
+    {
+      "number": 42,
+      "ex": "",
+      "pack": "classic"
+    },
+    {
+      "number": 365,
+      "ex": "",
+      "pack": "classic"
+    },
+    {
+      "number": 3,
+      "ex": "",
+      "pack": "classic"
+    },
+    {
+      "number": 1000,
+      "ex": "",
+      "pack": "classic"
+    },
+    {
+      "number": 13,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 69,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 2,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 99,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 404,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 666,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 123,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 50,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 1,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": -1,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 10,
+      "ex": "",
+      "pack": "trash"
+    },
+    {
+      "number": 30,
+      "ex": "",
+      "pack": "trash"
+    }
+  ]
+}

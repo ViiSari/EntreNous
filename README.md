@@ -121,3 +121,11 @@ Le présentateur dispose d'un bouton « Arrêter le jeu » pendant la manche, à
 - Ambiance du salon : Classique (par défaut), Trash ou Mélangé. Le présentateur choisit depuis le salon. Filtrage côté serveur, y compris pour l'animateur automatique. Les animations intermanches (missions, votes, défis) gardent leur banque classique ; Devine la règle reste libre.
 - Quiz : huit thèmes et Toutes les catégories. 64 nouvelles questions classiques, 40 questions Trash thématiques et classement des 32 questions initiales. Vrai/faux, juste nombre et devinettes conservent leurs formats indépendants. Si un filtre contient moins de cartes que le nombre de manches choisi, la partie utilise uniquement les cartes disponibles, sans doublons.
 - Administration : choix du pack et du thème du quiz dans chaque fiche. Les cinq nouvelles cartes de meilleure légende réutilisent des images existantes avec des consignes trash distinctes, modifiables depuis l'administration.
+
+### v0.10.0 — La soirée à la carte
+- Quatre jeux : Qui a écrit ça ?, C’est un(e) 10, mais…, Le tribunal de l’absurde et La question à l’envers. 96 nouvelles cartes globales (12 classiques et 12 Trash par jeu).
+- Roulette des jeux et vote anonyme du prochain jeu, différé entre les manches. Le choix élu est proposé au présentateur ou lancé par l’animateur automatique à la fin du jeu.
+- Jokers individuels consommables une fois par salon (passer, doubler, 50/50) sur quiz, vrai/faux, devinettes et estimations ; 50/50 uniquement quiz et devinettes. Buzzer optionnel sur quiz, vrai/faux et devinettes : priorité au premier signal reçu côté serveur, dix secondes pour répondre.
+- Soirée personnalisée : durée, catégories, sélection de jeux, profil visuel, options et animations. Les règles générales (manches, équipes, pack) sont réglées dans le salon. L’automatisme reste pilotable par le présentateur.
+- Carnet de souvenirs : jusqu’à 20 résultats créatifs révélés (limite de taille), partage texte et export HTML avec dessins. À partager/exporter avant la fermeture du salon ; pas de stockage permanent de photos ou de vidéos personnelles.
+- Thèmes visuels distincts sur les téléphones et la TV. Les salons et l’administration restent privés, aucun nouvel APK requis pour la version WebView connectée.

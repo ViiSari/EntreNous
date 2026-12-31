@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import worker from '../supabase/functions/entre-nous/bundle.js';import {SupabaseRepository} from '../server/postgrest.js';
 const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE rooms (code TEXT PRIMARY KEY, rev INTEGER NOT NULL, expires_at INTEGER NOT NULL,data TEXT NOT NULL); CREATE TABLE rates(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL)');
 const origin='https://entre-nous.example';
-const seed={...JSON.parse(readFileSync(new URL('../games.json',import.meta.url))),quiz:JSON.parse(readFileSync(new URL('../questions.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../party.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../social.json',import.meta.url)))};
+const seed={...JSON.parse(readFileSync(new URL('../games.json',import.meta.url))),quiz:JSON.parse(readFileSync(new URL('../questions.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../party.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../social.json',import.meta.url))),...JSON.parse(readFileSync(new URL('../cards-v0100.json',import.meta.url)))};
 const stored=Object.fromEntries(Object.entries(seed).map(([m,cards])=>[m,cards.map((card,i)=>({id:crypto.randomUUID(),mode:m,card,active:true,revision:0}))]));
 const originalNow=Date.now;let timeOffset=0;Date.now=()=>originalNow()+timeOffset;
 
@@ -238,9 +238,29 @@ for(const type of ['who','truth','caption','mime','truefalse','estimate','riddle
 const tagged=await req('/api/admin/cards',{mode:'quiz',card:{q:'Test pack',a:['1','2','3','4'],c:0,theme:'sport',pack:'trash'},active:true},null,201,admin);assert.equal(tagged.card.card.pack,'trash');assert.equal(tagged.card.card.theme,'sport');
 await req('/api/admin/cards',{mode:'quiz',card:{q:'Test pack',a:['1','2','3','4'],c:0,theme:'bogus',pack:'trash'},active:true},null,400,admin);
 console.log('OK : 200 cartes Trash réparties par famille, 64 nouvelles cartes classiques, filtres quiz et packs validés, protection du pack classique et administration.');
+// v0.10.0 — full multiplayer paths for the four new games and tools.
+const newTokens=[A,B,C];
+const sendSocial=async(token,value)=>{const v=await state(token);return act(token,'social_submit',{step:v.game.social.step,value})};
+for(const type of ['author','ten','court','reverse']){
+ s=await act(B,'start',{game:type});
+ if(type==='author'){
+  for(let i=0;i<3;i++)await sendSocial(newTokens[i],'Réponse secrète '+i);
+  for(let j=0;j<3;j++){const v=await state(B);assert.equal(v.game.social.stage,'authorGuess');assert.equal(v.game.social.result,null);const views=await Promise.all(newTokens.map(state));for(let i=0;i<3;i++)if(views[i].game.social.canSubmit)await sendSocial(newTokens[i],views[i].game.social.options[0].id);}
+ }else if(type==='ten'){for(const token of newTokens)await sendSocial(token,'8');}
+ else if(type==='court'){const views=await Promise.all(newTokens.map(state));for(let i=0;i<3;i++)if(views[i].game.social.canSubmit)await sendSocial(newTokens[i],'ready');const jury=await Promise.all(newTokens.map(state));for(let i=0;i<3;i++)if(jury[i].game.social.canSubmit)await sendSocial(newTokens[i],'defense');}
+ else {for(let i=0;i<3;i++)await sendSocial(newTokens[i],'Question '+i+' ?');for(const token of newTokens){const v=await state(token);assert.equal(v.game.social.options.length,2);await sendSocial(token,v.game.social.options[0].id);}}
+ s=await state(B);assert.equal(s.phase,'reveal',type);assert.ok(s.game.social.result);await act(B,'stop_game',{gameId:s.game.id});
+}
+const memories=await req('/api/memories',undefined,C);assert.ok(memories.memories.length>=4);await req('/api/memories',undefined,denied.token,401);
+await act(B,'settings',{settings:{buzzer:true,jokers:true}});
+s=await act(B,'start',{game:'quiz'});assert.equal(s.game.canAnswer,false);await act(A,'answer',{answer:0},409);await act(A,'joker',{value:'hint'});assert.equal((await state(A)).game.hiddenChoices.length,2);assert.equal((await state(C)).game.hiddenChoices.length,0);await act(A,'joker',{value:'hint'},409);await act(A,'joker',{value:'double'});await act(A,'buzz');await act(C,'buzz',{},409);const buzzerCorrect=snapshots()[0].c;await act(A,'answer',{answer:buzzerCorrect});assert.equal((await state(B)).phase,'reveal');await act(B,'stop_game',{gameId:s.game.id});
+s=await act(B,'start',{game:'quiz'});await act(B,'party_start',{event:'nextgame'});assert.equal((await state(A)).party.event,null);await act(B,'reveal');s=await state(B);assert.equal(s.party.event.type,'nextgame');const elected=s.party.event.options[0];for(const token of newTokens)await act(token,'party_vote',{event:s.party.event.id,option:elected.id});s=await state(B);assert.equal(s.party.nextGame.id,elected.id);assert.equal(s.party.event.winner,elected.label);await act(B,'party_dismiss',{event:s.party.event.id});await act(B,'stop_game',{gameId:s.game.id});s=await act(B,'start_random');assert.equal(s.game.type,elected.id);await act(B,'stop_game',{gameId:s.game.id});
+s=await act(B,'party_plan',{value:{categories:['culture'],duration:30,jokers:true,buzzer:false,memories:true,nextgame:true}});assert.equal(s.party.plan.active,true);assert.equal(s.party.auto,true);s=await act(B,'start_random');assert.ok(['quiz','truefalse','estimate','riddle'].includes(s.game.type));await act(B,'party_plan_stop');await act(B,'stop_game',{gameId:s.game.id});assert.equal((await state(A)).party.plan.active,false);
+console.log('OK : nouveaux jeux, secrets, votes de jeu différés, roulette, jokers individuels, buzzer, carnet et soirée personnalisée.');
+
 await act(B,'tv_disable');
 console.log('OK : 14 nouveaux jeux, tous les cycles, dessins, rôle privé, résultats TV et autorisations.');
-await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.9.5');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.9.5'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
+await act(B,'leave');s=await state(A);assert.equal(s.lead,s.me);assert.equal(s.players.length,2);assert.equal((await req('/api/health')).version,'0.10.0');assert.ok(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8').includes('entre-nous-shell-0.10.0'));assert.ok(JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8')).icons.some(x=>x.src==='/icon-512.png'));for(const path of ['icon-192.png','icon-512.png'])assert.deepEqual([...readFileSync(new URL('../public/'+path,import.meta.url)).slice(0,8)],[137,80,78,71,13,10,26,10]);await act(A,'close');await req('/api/state',undefined,C,404);
 console.log('OK : invités sans compte, demandes en attente sans données de salon, acceptation, refus, expulsion, rotation du QR, code toujours validé, fermeture, manifest et icônes PWA, salons isolés, QR, accès authentifié, verrouillage, paramètres, équipes, réponses simultanées, scores, relais, quiz complet, vrai/faux, mimes et mots interdits (mots masqués), contrôle des droits et réinitialisation.');
 
 // Tests des requêtes HTTP PostgREST et de la comparaison de révision.
